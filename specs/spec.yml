@@ -20,6 +20,7 @@ specs:
     tests:
       - app/src/test/java/com/example/domain/CostAllocationEngineTest.kt
       - app/src/test/java/com/example/data/repository/CostAllocationEngineTest.kt
+      - tests/batch-01-ux-walkthrough.yml#WALK-04
   - id: SPEC-002
     title: Rounded allocations always conserve the budget total
     type: constraint
@@ -108,6 +109,7 @@ specs:
       - The running balance reflects the credit stacked on the prior balance (e.g. -480 + 500 = +20)
     tests:
       - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - tests/batch-01-ux-walkthrough.yml#WALK-03
   - id: SPEC-007
     title: Rejected payments never touch the ledger
     type: behavior

@@ -1,0 +1,144 @@
+# =============================================================================
+# ClubLedger E2E — Batch 1 — UX-Walkthrough Baseline (2026-11-30)
+# =============================================================================
+# The staged ux-review walk encoded as a dated evidence battery: every test
+# records what was observed on emulator-5554 (shared AVD, LivePulse disabled)
+# against build 86bff00-debug. This is the BASELINE battery: re-run after any
+# CL-0x fix lands. Shared context lives in tests/common.yml.
+
+version: 1
+suite: clubledger-e2e-batch-01
+
+tests:
+  - id: WALK-01
+    title: Cold launch lands on seeded member dashboard
+    area: core
+    steps:
+      - am start -W the app on a fresh install (demo seed auto-created)
+      - dump the landing screen
+    expected:
+      - Member dashboard; balance card SETTLED $0.00; session stats present; bottom nav Dashboard/Attendance/Payments/Invoices
+    result: >-
+      PASS (2026-11-30): welcome header, MY BALANCE SETTLED $0.00, 10 approved
+      / 1 pending, captain hub card, teams list. Cold start TotalTime 1507 ms
+      (debug, emulator). Evidence: /tmp/ux-audit/01-member-dashboard.png.
+  - id: WALK-02
+    title: Log Attendance dialog defaults and submit
+    area: attendance
+    steps:
+      - Tap Log Attendance on the member dashboard
+      - Inspect defaults (team, date, type chips) without changing anything
+      - Tap Submit for Verification; dump the dashboard
+    expected:
+      - Dialog opens with sensible defaults (today preselected); submit closes dialog and increments Pending count
+    result: >-
+      PASS with gap (2026-11-30): submitted with all defaults -> Pending 1->2
+      Sessions, record dated Dec 01 (today default works). GAP: date chips are
+      Today/Yesterday/2-days-ago ONLY — no backdating beyond 2 days (a
+      Thursday session cannot be logged on Saturday; under-reporting shifts
+      everyone else's shares). Documented as edge-case, no bug id yet.
+      Evidence: 02-log-attendance.png, 03-after-submit.png.
+  - id: WALK-03
+    title: Payment submit with empty amount must explain itself
+    area: payments
+    steps:
+      - Open Submit Payment from the dashboard
+      - Tap Submit Record with the amount field empty (twice: settled and immediate capture)
+    expected:
+      - An error/snackbar states what is wrong and how to fix it; dialog stays open with the field highlighted
+    result: >-
+      FAIL (2026-11-30): silent no-op both times — no error text even on
+      immediate capture. Code: MemberPaymentsScreen confirm handler is
+      'if (amount > 0) { onSubmit }' with no else. CL-04.
+    bug_ref: CL-04
+  - id: WALK-04
+    title: Member invoice shows honest allocation math
+    area: allocation
+    steps:
+      - Open the Invoices tab; read the allocated invoice card
+      - Verify figures against ground truth (sqlite pull of the seeded DB)
+    expected:
+      - Share = own sessions / team sessions x cost, matching the DB; proof attachment link present
+    result: >-
+      PASS (2026-11-30): $500.00 for 10/30 sessions = 33.33% of the $1500
+      budget, matches club_treasury_db; View Attached Proof > links the signed
+      receipt PDF; Fair Cost Allocation Rule explainer present. Links SPEC-001.
+      Evidence: 08-invoices.png.
+  - id: WALK-05
+    title: Raise Dispute dialog affordances
+    area: disputes
+    steps:
+      - From the invoice card tap Dispute; inspect the dialog
+    expected:
+      - Context chip names the disputed invoice; required fields marked; reassurance copy about audit
+    result: >-
+      PASS with note (2026-11-30): context chip + audit copy present; subject/
+      explanation marked required. NOTE: Requested Credit PREFILLS with the
+      full charge ($500.00) — a default that nudges maximal disputes (psych-
+      lens finding; recommend empty or neutral). Evidence: 10-raise-dispute.png.
+  - id: WALK-06
+    title: Header controls respond — profile switcher and Join Team
+    area: navigation
+    steps:
+      - Tap the profile chip (avatar+name) at several heights; tap Join Team
+      - Repeat after a fresh relaunch; verify tap landing with pointer_location overlay
+    expected:
+      - Profile tap opens the SWITCH USER PROFILE dropdown; Join Team opens the join dialog
+    result: >-
+      FAIL (2026-11-30): neither opens, across relaunches; pointer-location
+      crosshair lands ON the chips (13-dropdown-midpress.png shows a long-press
+      dragging the notification shade instead). Header also renders under the
+      status bar (clock overlaps avatar in 18-dark-overview.png). CL-01.
+    bug_ref: CL-01
+  - id: WALK-07
+    title: Admin hub reached via DB user-flip; treasury math honest
+    area: admin
+    steps:
+      - Switch current user to the admin (user_flip_recipe, common.yml)
+      - Read Overview KPIs and Budgets treasury card; verify against sqlite
+    expected:
+      - KPI figures equal DB ground truth; Net Pool Position sign/label correct
+    result: >-
+      PASS (2026-11-30): collections $1100 / costs $1500 / DEFICIT $-400 all
+      match club_treasury_db (initial dump-z-order mispairing suggested a swap
+      — code+DB check cleared it; see dump_zorder_mispairing note). Evidence:
+      14-16 admin captures.
+  - id: WALK-08
+    title: Captain batch-mark uses one session-type taxonomy with the member dialog
+    area: attendance
+    steps:
+      - Open Mark Attendance (admin quick action) and the member Log Attendance dialog; compare type options
+      - Check the strings each writes (code audit)
+    expected:
+      - Both write the same canonical sessionType vocabulary
+    result: >-
+      FAIL (2026-11-30): captain dialog writes Practice/League Match/Tournament/
+      Friendly; member dialog writes TRAINING/MATCH/TOURNAMENT/FRIENDLY/SOCIAL —
+      same column, different words+case. Type styling special-cases MATCH/
+      TRAINING only. CL-05. Effect preview 'Record & Approve (5 Players)' is
+      excellent — keep it. Evidence: 17-batch-attendance.png.
+    bug_ref: CL-05
+  - id: WALK-09
+    title: System dark mode renders a real dark theme
+    area: theming
+    steps:
+      - cmd uimode night yes; capture Overview; analyze
+    expected:
+      - Dark surfaces, readable text, no collisions
+    result: >-
+      FAIL (2026-11-30): light body between dark header/footer; status text
+      collides with header; KPI cards render glitched frames-within-frames.
+      CL-02. Evidence: 18-dark-overview.png.
+    bug_ref: CL-02
+  - id: WALK-10
+    title: Fling scroll stays in frame budget
+    area: performance
+    steps:
+      - dumpsys gfxinfo reset; 3x down+up flings on the admin lists; read gfxinfo
+    expected:
+      - Smooth flings; no systematic jank beyond emulator tax
+    result: >-
+      FAIL (2026-11-30): 82 frames, 98.8% janky, p50 77 ms (debug+emulator
+      inflates absolutes). Code audit: 0/22 items() calls keyed; inline
+      aggregate recomputation. CL-03. Cold start 1690 ms, PSS 167 MB (monitor).
+    bug_ref: CL-03

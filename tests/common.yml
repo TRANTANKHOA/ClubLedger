@@ -1,0 +1,148 @@
+# =============================================================================
+# ClubLedger — E2E Regression Test Suite (manual/automation checklist)
+# =============================================================================
+# Shared context for all e2e test batches in this directory. Adapted from the
+# LivePulse harness (~/plutusoft/livepoll/tests/common.yml) 2026-11-30.
+# Conventions:
+#   - "dump" = ux-review cli.py dump (text + bounds; z-order, NOT visual order)
+#   - Coordinates are for the shared Pixel 8 AVD @ 1080x2400 (420dpi); resolve
+#     fresh each run via ui_resolve.
+#   - The emulator is SHARED with the LivePulse suite — see livepulse_focus_steal.
+# =============================================================================
+
+version: 1
+suite: clubledger-e2e-regression
+recorded: 2026-11-30
+last_full_run: 2026-11-30
+environment:
+  android:
+    toolchain: headless brew SDK (/opt/homebrew/share/android-commandlinetools), JAVA_HOME=/opt/homebrew/opt/openjdk@21 for Gradle (JDK 17 keg fine for keytool)
+    avd: livepoll_play36            # Pixel 8, Android 16, google_apis_playstore arm64-v8a (shared with LivePulse suite)
+    launch: emulator -avd livepoll_play36 -no-snapshot-load -dns-server 8.8.8.8
+    app_package: com.aistudio.clubledger.sports
+    launch_component: com.aistudio.clubledger.sports/com.example.MainActivity   # namespace com.example != applicationId (pre-rename)
+  backend:
+    mode: local-first Room (club_treasury_db) with OPTIONAL Firestore sync
+    sync_channel_example: thunder-sports-club   # demo seed channel on Reports screen
+    rules: firestore.rules (local emulator probing planned — batch-02)
+prerequisites:
+  - local.properties with sdk.dir=/opt/homebrew/share/android-commandlinetools (gitignored; create per machine)
+  - debug.keystore at repo root (gitignored; generate: keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000)
+  - NO app/google-services.json required — build.gradle.kts sets MissingGoogleServicesStrategy.WARN; cloud features degrade to local mode
+  - Build: JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew assembleDebug (first run downloads deps, ~minutes)
+  - Emulator booted AND LivePulse disabled (see livepulse_focus_steal), then: adb install -r app/build/outputs/apk/debug/app-debug.apk
+known_bugs:
+  - id: CL-01
+    severity: critical (join-team acquisition loop + account/profile taps dead)
+    summary: Header controls unresponsive; app header drawn under the status bar (no inset handling)
+    detail: >-
+      Found by WALK-06 (2026-11-30): profile-switcher chip (user_switcher_button)
+      and Join Team button never open their dropdown/dialog — verified across
+      fresh relaunches with pointer-location traces confirming taps land on the
+      chips. Independently, the header renders edge-to-edge under the status bar
+      (clock collides with avatar in dark-mode capture); taps in the top ~90-125
+      px strip can fall in the system region. Emulator gesture handling may
+      contribute the touch-eating part — NEEDS device verification; the inset
+      overlap is visually proven either way.
+    fix: none yet — apply statusBarsPadding to the header (and navigationBarsPadding audit), then re-verify taps on device.
+    status: OPEN (P1 #1 in ux-review 2026-11-30)
+  - id: CL-02
+    severity: major (system-dark users get a broken-looking hybrid)
+    summary: Dark mode not applied to screen bodies despite DarkColorScheme defined in Theme.kt
+    detail: >-
+      WALK-09 (2026-11-30, cmd uimode night yes): dark header/footer around a
+      light body, status text colliding with header content, KPI cards rendering
+      glitched frames-within-frames. Theme.kt defines dark/light schemes but
+      screens hardcode light container colors (Color.kt statics).
+    fix: route screen containers/cards through MaterialTheme.colorScheme (or the palette system), not hardcoded light colors.
+    status: OPEN (P1 #2)
+  - id: CL-03
+    severity: major (list fling jank on real devices)
+    summary: 0 of 22 LazyColumn items() calls use stable keys; aggregates recomputed inline
+    detail: >-
+      WALK-10 (2026-11-30): fling battery 98.8% janky frames, p50 77 ms
+      (emulator+debug inflates absolutes). Code audit: every items() call across
+      ui/ is position-keyed; sums like memberSummaries.sumOf {} recompute at
+      composition scope. Same family as LivePulse KB-14 (computed getters).
+    fix: mechanical pass adding key = to all items() calls; hoist aggregates into remember(model)/derivedStateOf.
+    status: OPEN (P1 #3)
+  - id: CL-04
+    severity: major (user believes payment was lost)
+    summary: Payment submit silently no-ops on invalid/empty amount
+    detail: >-
+      WALK-03 (2026-11-30): MemberPaymentsScreen submit handler is
+      'if (amount > 0) { onSubmit(...) }' with no else — no error text, no field
+      highlight, dialog just sits there. Violates feedback + POUR Understandable.
+    fix: one-line else — snackbar/supporting-text "Enter an amount greater than $0" and focus the field.
+    status: OPEN (P1 #4)
+  - id: CL-05
+    severity: major (attendance taxonomy fragments)
+    summary: Member and captain dialogs write different sessionType vocabularies to one column
+    detail: >-
+      WALK-08 (2026-11-30): member dialog writes TRAINING/MATCH/TOURNAMENT/
+      FRIENDLY/SOCIAL; RecordBatchAttendanceDialog writes Practice/League Match/
+      Tournament/Friendly (mixed case, different words) into attendances.sessionType.
+      Type chips, icons and any grouping special-case only MATCH/TRAINING.
+    fix: single canonical uppercase enum shared by both dialogs (and any filters/reports).
+    status: OPEN (P1 #5)
+# =============================================================================
+# Hard-won automation lessons (this session's additions; LivePulse's list at
+# ~/plutusoft/livepoll/tests/common.yml automation_notes still applies where
+# shared: IME covering, focus-verify-before-type, gutter scrolls, %s spaces)
+# =============================================================================
+automation_notes:
+  livepulse_focus_steal: >-
+    The sibling LivePulse app (Firestore sync) wakes and STEALS FOREGROUND
+    mid-run on the shared emulator (twice in one session). Disable it first:
+    adb shell pm disable-user --user 0 com.plutusoft.livepulse; re-enable with
+    pm enable after the run. If focus was already stolen, am force-stop it and
+    re-am-start ClubLedger ("intent delivered to top-most instance" resumes it).
+  dump_zorder_mispairing: >-
+    ux-review dump / uiautomator text order is Z-ORDER, not visual order —
+    stat-card labels and values mispair (cost me a false "swapped totals" bug
+    report). Before filing any data-display bug: verify the binding in code AND
+    ground truth in sqlite (pull DB, see user_flip_recipe) — the Admin Overview
+    and Budgets screens were both CORRECT once checked properly.
+  images_via_cdn: >-
+    android MCP screenshots and the Read tool ship images to a CDN instead of
+    inlining. To actually look at a capture: compress (sips -s format jpeg
+    -s formatOptions 25-40) and Read it (returns URL), then feed that URL to
+    the analyze_image MCP tool. Text+bounds dumps remain the primary channel.
+  user_flip_recipe: >-
+    Demo current user is in-memory only (ClubViewModel: name.contains("Alex")
+    else users.first() = id 1 ADMIN). To switch roles while CL-01 is open:
+    force-stop app; adb exec-out run-as $PKG cat databases/club_treasury_db >
+    local; python sqlite3 UPDATE users + pragma wal_checkpoint(truncate);
+    adb exec-in run-as $PKG sh -c 'cat > databases/club_treasury_db' < local;
+    run-as rm the -wal/-shm files (stale WAL replays old data); relaunch.
+    run-as cp to /data/local/tmp is SELinux-denied — exec-out/exec-in cat works.
+  status_bar_overlap_taps: >-
+    The app header sits under the status bar (CL-01), so taps at y<~125 can
+    land in the system region. When a header control seems dead: settings put
+    system pointer_location 1, tap, screencap, settings put ... 0 — the
+    crosshair shows exactly where the touch landed before blaming the app.
+  back_exits_app: >-
+    BACK on a root screen exits to the launcher outright. After notification-
+    shade pulls (slow swipes near the top), count BACKs — one closes the shade,
+    the next exits the app and you are suddenly reading the launcher dump.
+  build_first_run: >-
+    Fresh clone needs local.properties + debug.keystore before assembleDebug
+    (see prerequisites). google-services.json absent is fine (WARN strategy);
+    the only expected stderr is a benign SDK XML v4 warning from the brew CLI.
+# =============================================================================
+fixtures:
+  demo_seed:
+    note: >-
+      First launch auto-seeds a demo club (Room). Restore on demand:
+      pm clear the app and relaunch. Current user defaults to Alex Chen.
+    users: >-
+      id1 Dave Miller (ADMIN), id2 Alex Chen (MEMBER, default current user,
+      captain of Riverside FC), id3 Sarah Jenkins, id4 Marcus Rodriguez,
+      id5 Emily Watson, id6 Liam Patel
+    teams: >-
+      Riverside FC First XI (Soccer, RIVERSIDE-26), Metro Lions Basketball
+      (METRO-HOOPS-26), Community Volleyball (BEACH-VOLLEY-26)
+    money: >-
+      One budget Dec-2026 Riverside 'Facility Pitch Rental & Referee Fees'
+      $1500 INVOICED; payments 3x APPROVED totalling $1100, 2x PENDING $300.
+      Treasury truth: collections 1100 - costs 1500 = DEFICIT -400.
