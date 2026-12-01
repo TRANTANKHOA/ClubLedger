@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.data.entity.Team
 import com.example.data.entity.User
+import com.example.data.model.SessionTypes
 import com.example.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.*
@@ -34,7 +35,7 @@ fun RecordBatchAttendanceDialog(
     onSubmit: (teamId: Long, sessionDate: Long, sessionType: String, notes: String, presentUserIds: List<Long>) -> Unit
 ) {
     var selectedTeamId by remember { mutableStateOf(teams.firstOrNull()?.id ?: 1L) }
-    var selectedSessionType by remember { mutableStateOf("Practice") }
+    var selectedSessionType by remember { mutableStateOf(SessionTypes.TRAINING) }
     var sessionNotes by remember { mutableStateOf("") }
     
     // Date selection
@@ -145,17 +146,33 @@ fun RecordBatchAttendanceDialog(
                             color = SecondaryNavy
                         )
                         Spacer(modifier = Modifier.height(6.dp))
-                        val sessionTypes = listOf("Practice", "League Match", "Tournament", "Friendly")
+                        val sessionTypes = SessionTypes.ALL
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            sessionTypes.forEach { type ->
-                                val isSelected = type == selectedSessionType
+                            sessionTypes.take(3).forEach { type ->
                                 FilterChip(
-                                    selected = isSelected,
+                                    selected = type == selectedSessionType,
                                     onClick = { selectedSessionType = type },
-                                    label = { Text(type, style = MaterialTheme.typography.bodySmall) },
+                                    label = { Text(SessionTypes.display(type), style = MaterialTheme.typography.bodySmall) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = SecondaryNavy,
+                                        selectedLabelColor = Color.White
+                                    )
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            sessionTypes.drop(3).forEach { type ->
+                                FilterChip(
+                                    selected = type == selectedSessionType,
+                                    onClick = { selectedSessionType = type },
+                                    label = { Text(SessionTypes.display(type), style = MaterialTheme.typography.bodySmall) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = SecondaryNavy,
                                         selectedLabelColor = Color.White
@@ -233,7 +250,7 @@ fun RecordBatchAttendanceDialog(
                         }
                     }
 
-                    items(teamMembers) { member ->
+                    items(teamMembers, key = { it.id }) { member ->
                         val isChecked = selectedUserIds.contains(member.id)
                         Surface(
                             shape = RoundedCornerShape(12.dp),

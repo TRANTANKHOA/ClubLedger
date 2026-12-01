@@ -8,7 +8,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     given: |
       A team budget exists for a billing period and members have differing
       counts of approved attendance (README Use Case 1: $600 over 8-2-0 sessions)
@@ -28,7 +28,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     parent: SPEC-001
     given: |
       A budget whose even split does not divide into whole cents
@@ -48,7 +48,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     parent: SPEC-001
     given: |
       A budget for a specific period month, with attendance records in mixed
@@ -66,9 +66,10 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     parent: SPEC-001
-    given: A budget with no approved attendance yet, or a budget id that does not exist
+    given: |
+      A budget with no approved attendance yet, or a budget id that does not exist
     when: The treasurer attempts to generate invoices
     then:
       - The operation fails with a clear error instead of allocating anything
@@ -82,7 +83,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     parent: SPEC-001
     given: A budget with approvable attendance has been invoiced
     when: Allocation completes
@@ -98,7 +99,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     given: |
       A member has submitted a payment (e.g. $120.00 Zelle with memo #ZEL-8831),
       possibly on top of an existing negative balance
@@ -117,7 +118,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     parent: SPEC-006
     given: A member has submitted a payment awaiting review
     when: An admin rejects the payment with a reason
@@ -133,9 +134,10 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     given: A member with an existing balance
-    when: An admin applies manual adjustments (PENALTY, CREDIT, REFUND, CORRECTION)
+    when: |
+      An admin applies manual adjustments (PENALTY, CREDIT, REFUND, CORRECTION)
     then:
       - PENALTY subtracts, CREDIT and REFUND add, and CORRECTION honors the sign of the entered amount
       - Each adjustment appends a MANUAL_ADJUSTMENT entry and never rewrites prior entries
@@ -149,8 +151,9 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
-    given: An admin issues a titled payment request (e.g. "Away tournament registration", $35.00) to N members
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+    given: |
+      An admin issues a titled payment request (e.g. "Away tournament registration", $35.00) to N members
     when: The request is submitted
     then:
       - Each targeted member receives exactly one PAYMENT_REQUEST debit entry
@@ -164,7 +167,7 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     given: A member has raised a dispute against a ledger charge
     when: An admin resolves it as CREDIT_AND_RESOLVE or EXPLAIN_AND_RESOLVE
     then:
@@ -179,7 +182,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     given: |
       The documented hierarchy Global Club Admin > Team Admin > Captain/Coach > Member,
       with memberships held on some teams only
@@ -198,12 +201,12 @@ specs:
     attributes:
       status: verified
       priority: p3
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     given: A user with zero or more leadership roles across teams
     when: Their multi-role badge is formatted for display
     then:
       - A Global Admin without captaincies shows "Global Club Admin"
-      - A Global Admin captaining a team shows "Club Admin (Captain: <team>)"
+      - "A Global Admin captaining a team shows 'Club Admin (Captain: <team>)'"
       - A captain shows "Captain (<team>)" per led team, and ordinary players show "Team Player" or "Member"
     tests:
       - app/src/test/java/com/example/data/model/PermissionEngineTest.kt
@@ -214,12 +217,13 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
       origin_commit: 877ab25
     given: |
       A v1 database with legacy rows in team_budgets and invoices
       (before the category/attachment columns existed)
-    when: The app opens the database with only MIGRATION_1_2 wired (no destructive fallback)
+    when: |
+      The app opens the database with only MIGRATION_1_2 wired (no destructive fallback)
     then:
       - All pre-migration rows survive with their original values
       - New columns receive Kotlin-signature defaults (category COURT_RENTAL, attachmentType RECEIPT_IMAGE)
@@ -234,8 +238,9 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
-    given: Attendance, ledger, or payment records including names with commas and unknown user/team ids
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+    given: |
+      Attendance, ledger, or payment records including names with commas and unknown user/team ids
     when: The treasurer exports a CSV
     then:
       - Each export starts with its documented header row, even for empty result sets
@@ -250,8 +255,9 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
-    given: The app receives a clubledger://join URI (scheme/host matched case-insensitively)
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+    given: |
+      The app receives a clubledger://join URI (scheme/host matched case-insensitively)
     when: MainActivity parses the link at startup
     then:
       - A valid join link opens the join-team dialog with the invite code prefilled
@@ -266,7 +272,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
     given: A client submitting payments or attendance check-ins
     when: Submissions arrive within and beyond the configured window cap
     then:
@@ -283,8 +289,9 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "JVM/Robolectric suite green in CI on 2cd77df"
-    given: Free-text input from members (invite codes, notes, memos, proof payloads)
+      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+    given: |
+      Free-text input from members (invite codes, notes, memos, proof payloads)
     when: Input passes the defense helpers before being stored or synced
     then:
       - Invite codes are stripped of whitespace and special characters and forced to uppercase
@@ -293,3 +300,77 @@ specs:
       - Payment and attendance idempotency keys are deterministic compound keys
     tests:
       - app/src/test/java/com/example/util/SecurityDefenseHelperTest.kt
+  - id: SPEC-018
+    title: Header controls are operable and inset-safe
+    type: behavior
+    aspect: navigation
+    attributes:
+      status: verified
+      priority: p1
+      verified_scope: "emulator re-run 2026-12-02: first-tap dropdown + Join Team, UI user switching round-trip"
+    given: The app renders on a device with a system status bar, in either theme
+    when: The user taps the profile chip or the Join Team button in the header
+    then:
+      - The account dropdown or join dialog opens on the first tap
+      - Header content never sits under the status bar (clock/battery never overlap it)
+    tests:
+      - tests/batch-01-ux-walkthrough.yml#WALK-06
+  - id: SPEC-019
+    title: Invalid payment submits explain themselves
+    type: constraint
+    aspect: payments
+    attributes:
+      status: verified
+      priority: p1
+      verified_scope: "emulator re-run 2026-12-02: supportingText shown on empty submit"
+    parent: SPEC-006
+    given: A member has the Submit Payment dialog open with an empty or non-positive amount
+    when: They tap Submit Record
+    then:
+      - The dialog stays open and states that an amount greater than $0 is required
+      - No payment record is created and nothing fails silently
+    tests:
+      - tests/batch-01-ux-walkthrough.yml#WALK-03
+  - id: SPEC-020
+    title: One canonical session-type vocabulary across all writers
+    type: constraint
+    aspect: attendance
+    attributes:
+      status: verified
+      priority: p1
+      verified_scope: "emulator re-run 2026-12-02: both dialogs render SessionTypes.ALL"
+    given: Attendance can be recorded by a member (self-report) or a captain (batch quick-mark)
+    when: Either writer saves a session of a given kind
+    then:
+      - Both writers save the same canonical uppercase sessionType values
+      - Attendance lists, filters, icons, and colors recognize every saved value
+    tests:
+      - tests/batch-01-ux-walkthrough.yml#WALK-08
+  - id: SPEC-021
+    title: List scrolling stays responsive on long rosters
+    type: quality
+    aspect: performance
+    attributes:
+      status: draft
+      priority: p1
+    given: An admin or captain screen listing many members or records
+    when: The user flings the list while data settles or updates
+    then:
+      - Scrolling remains responsive without wholesale list rebuilds
+      - List items keep stable identity across data changes (measured jank only improves or holds)
+    tests:
+      - tests/batch-01-ux-walkthrough.yml#WALK-10
+  - id: SPEC-022
+    title: System dark mode renders dark surfaces throughout
+    type: quality
+    aspect: theming
+    attributes:
+      status: draft
+      priority: p1
+    given: The device is in system dark mode
+    when: Any screen renders
+    then:
+      - Surfaces, cards, and text use dark colors with readable contrast (no light body between dark chrome)
+      - Status-bar content never collides with app header content
+    tests:
+      - tests/batch-01-ux-walkthrough.yml#WALK-09

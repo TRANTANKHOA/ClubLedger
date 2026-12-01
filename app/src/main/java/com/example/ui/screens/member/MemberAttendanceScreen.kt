@@ -22,6 +22,7 @@ import com.example.data.entity.Attendance
 import com.example.data.entity.Dispute
 import com.example.data.entity.Team
 import com.example.data.entity.User
+import com.example.data.model.SessionTypes
 import com.example.ui.components.RaiseDisputeDialog
 import com.example.ui.components.StatusChip
 import com.example.ui.theme.*
@@ -184,7 +185,7 @@ fun MemberAttendanceScreen(
                     }
                 }
             } else {
-                items(filteredAttendances) { attendance ->
+                items(filteredAttendances, key = { it.id }) { attendance ->
                     val existingDispute = userDisputes.firstOrNull { it.referenceType == "ATTENDANCE" && it.referenceId == attendance.id }
                     AttendanceItemCard(
                         attendance = attendance,
@@ -403,7 +404,7 @@ fun SubmitAttendanceDialog(
     var notes by remember { mutableStateOf("") }
     var dayOffset by remember { mutableStateOf(0) } // 0 = today, -1 = yesterday, etc.
 
-    val sessionTypes = listOf("TRAINING", "MATCH", "TOURNAMENT", "FRIENDLY", "SOCIAL")
+    val sessionTypes = SessionTypes.ALL
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -484,7 +485,7 @@ fun SubmitAttendanceDialog(
                         FilterChip(
                             selected = selectedSessionType == type,
                             onClick = { selectedSessionType = type },
-                            label = { Text(type.lowercase().replaceFirstChar { it.uppercase() }) }
+                            label = { Text(SessionTypes.display(type)) }
                         )
                     }
                 }
@@ -496,7 +497,7 @@ fun SubmitAttendanceDialog(
                         FilterChip(
                             selected = selectedSessionType == type,
                             onClick = { selectedSessionType = type },
-                            label = { Text(type.lowercase().replaceFirstChar { it.uppercase() }) }
+                            label = { Text(SessionTypes.display(type)) }
                         )
                     }
                 }

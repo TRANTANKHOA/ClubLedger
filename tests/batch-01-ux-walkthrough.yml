@@ -50,6 +50,9 @@ tests:
       FAIL (2026-11-30): silent no-op both times — no error text even on
       immediate capture. Code: MemberPaymentsScreen confirm handler is
       'if (amount > 0) { onSubmit }' with no else. CL-04.
+      Re-run (2026-12-02, post-fix build): PASS — dialog stays open with
+      supportingText "Enter an amount greater than $0.00" under the field,
+      clearing on edit. Evidence: 21-fixed-payment-error.png.
     bug_ref: CL-04
   - id: WALK-04
     title: Member invoice shows honest allocation math
@@ -89,6 +92,10 @@ tests:
       crosshair lands ON the chips (13-dropdown-midpress.png shows a long-press
       dragging the notification shade instead). Header also renders under the
       status bar (clock overlaps avatar in 18-dark-overview.png). CL-01.
+      Re-run (2026-12-02, post-fix build): PASS — dropdown opens on first tap;
+      switched Alex->Dave->Alex end-to-end via the UI; Join Team opens the join
+      dialog prefilled with name/email. Header shifted ~130px below the status
+      bar. Evidence: 19-fixed-dropdown-open.png, 22-fixed-join-team.png.
     bug_ref: CL-01
   - id: WALK-07
     title: Admin hub reached via DB user-flip; treasury math honest
@@ -117,6 +124,9 @@ tests:
       same column, different words+case. Type styling special-cases MATCH/
       TRAINING only. CL-05. Effect preview 'Record & Approve (5 Players)' is
       excellent — keep it. Evidence: 17-batch-attendance.png.
+      Re-run (2026-12-02, post-fix build): PASS — both dialogs render the shared
+      SessionTypes.ALL vocabulary (Training/Match/Tournament/Friendly/Social,
+      title-case display, uppercase storage). Evidence: 20-fixed-batch-dialog.png.
     bug_ref: CL-05
   - id: WALK-09
     title: System dark mode renders a real dark theme
@@ -141,4 +151,10 @@ tests:
       FAIL (2026-11-30): 82 frames, 98.8% janky, p50 77 ms (debug+emulator
       inflates absolutes). Code audit: 0/22 items() calls keyed; inline
       aggregate recomputation. CL-03. Cold start 1690 ms, PSS 167 MB (monitor).
+      Re-run (2026-12-02, post-fix build with all 22 items() keyed): PARTIAL —
+      p50 77->73 ms, 98.8%->97.6% janky on the identical fling battery. Stable
+      keys fix rebuild-on-update identity, not per-frame item cost; heavy item
+      composables + debug overhead dominate raw fling. Next levers: item layout
+      simplification, release-build (R8) measurement. Mirrors LivePulse KB-14
+      (model-layer caching moved 81->61 ms there).
     bug_ref: CL-03

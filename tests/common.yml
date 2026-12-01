@@ -44,8 +44,11 @@ known_bugs:
       px strip can fall in the system region. Emulator gesture handling may
       contribute the touch-eating part — NEEDS device verification; the inset
       overlap is visually proven either way.
-    fix: none yet — apply statusBarsPadding to the header (and navigationBarsPadding audit), then re-verify taps on device.
-    status: OPEN (P1 #1 in ux-review 2026-11-30)
+    fix: statusBarsPadding() added to the header Row content (Surface paints navy full-bleed, content inset) — targetSdk 36 forces edge-to-edge, which the custom topBar never accounted for.
+    status: >-
+      FIXED 2026-12-02 (verified on emulator — dropdown + Join Team open
+      first-tap, user switching round-trips; device spot-check still wise).
+      Evidence 19/22-fixed-*.png
   - id: CL-02
     severity: major (system-dark users get a broken-looking hybrid)
     summary: Dark mode not applied to screen bodies despite DarkColorScheme defined in Theme.kt
@@ -64,8 +67,12 @@ known_bugs:
       (emulator+debug inflates absolutes). Code audit: every items() call across
       ui/ is position-keyed; sums like memberSummaries.sumOf {} recompute at
       composition scope. Same family as LivePulse KB-14 (computed getters).
-    fix: mechanical pass adding key = to all items() calls; hoist aggregates into remember(model)/derivedStateOf.
-    status: OPEN (P1 #3)
+    fix: all 22 items() calls keyed (entity ids; user.id/team.id for summaries) 2026-12-02.
+    status: >-
+      PARTIAL — identical fling battery p50 77->73 ms, 98.8%->97.6% janky;
+      keys fix update-identity, not per-frame item cost. Next levers are
+      item-layout simplification and release-build measurement. (Mirrors
+      LivePulse KB-14 pattern.)
   - id: CL-04
     severity: major (user believes payment was lost)
     summary: Payment submit silently no-ops on invalid/empty amount
@@ -73,8 +80,10 @@ known_bugs:
       WALK-03 (2026-11-30): MemberPaymentsScreen submit handler is
       'if (amount > 0) { onSubmit(...) }' with no else — no error text, no field
       highlight, dialog just sits there. Violates feedback + POUR Understandable.
-    fix: one-line else — snackbar/supporting-text "Enter an amount greater than $0" and focus the field.
-    status: OPEN (P1 #4)
+    fix: amountError state + isError/supportingText on the amount field + else-branch setting it; clears on edit. Landed 2026-12-02.
+    status: >-
+      FIXED 2026-12-02 (verified — "Enter an amount greater than $0.00" shows
+      on empty submit). Evidence 21-fixed-payment-error.png
   - id: CL-05
     severity: major (attendance taxonomy fragments)
     summary: Member and captain dialogs write different sessionType vocabularies to one column
@@ -83,8 +92,10 @@ known_bugs:
       FRIENDLY/SOCIAL; RecordBatchAttendanceDialog writes Practice/League Match/
       Tournament/Friendly (mixed case, different words) into attendances.sessionType.
       Type chips, icons and any grouping special-case only MATCH/TRAINING.
-    fix: single canonical uppercase enum shared by both dialogs (and any filters/reports).
-    status: OPEN (P1 #5)
+    fix: data/model/SessionTypes.kt single vocabulary (TRAINING/MATCH/TOURNAMENT/FRIENDLY/SOCIAL + display()); both dialogs render it. Seed data already uppercase — no migration needed. Landed 2026-12-02.
+    status: >-
+      FIXED 2026-12-02 (verified — batch dialog shows Training/Match/Tournament/
+      Friendly/Social). Evidence 20-fixed-batch-dialog.png
 # =============================================================================
 # Hard-won automation lessons (this session's additions; LivePulse's list at
 # ~/plutusoft/livepoll/tests/common.yml automation_notes still applies where
@@ -93,10 +104,13 @@ known_bugs:
 automation_notes:
   livepulse_focus_steal: >-
     The sibling LivePulse app (Firestore sync) wakes and STEALS FOREGROUND
-    mid-run on the shared emulator (twice in one session). Disable it first:
-    adb shell pm disable-user --user 0 com.plutusoft.livepulse; re-enable with
-    pm enable after the run. If focus was already stolen, am force-stop it and
-    re-am-start ClubLedger ("intent delivered to top-most instance" resumes it).
+    mid-run on the shared emulator (three times across sessions). Disable it
+    first: adb shell pm disable-user --user 0 com.plutusoft.livepulse; re-enable
+    with pm enable after the run. VERIFY the disable took (dumpsys package
+    com.plutusoft.livepulse | grep enabled= — want enabled=0): one disable
+    silently reverted mid-session. If focus was already stolen, am force-stop
+    it and re-am-start ClubLedger ("intent delivered to top-most instance"
+    resumes it).
   dump_zorder_mispairing: >-
     ux-review dump / uiautomator text order is Z-ORDER, not visual order —
     stat-card labels and values mispair (cost me a false "swapped totals" bug

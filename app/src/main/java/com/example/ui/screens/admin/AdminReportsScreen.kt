@@ -404,7 +404,7 @@ fun AdminReportsScreen(
                 }
             }
         } else {
-            items(auditLogs) { log ->
+            items(auditLogs, key = { it.id }) { log ->
                 AuditLogItemCard(log = log)
             }
         }

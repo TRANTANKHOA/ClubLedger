@@ -165,7 +165,7 @@ fun MemberInvoicesScreen(
                 }
             }
         } else {
-            items(allocations) { alloc ->
+            items(allocations, key = { it.id }) { alloc ->
                 val invoice = invoices.firstOrNull { it.id == alloc.invoiceId }
                 val team = teams.firstOrNull { it.id == alloc.teamId }
                 val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.US)

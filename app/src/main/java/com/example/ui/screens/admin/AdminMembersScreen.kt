@@ -294,7 +294,7 @@ fun AdminMembersScreen(
                 Text("Members Roster (${filteredMembers.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
 
-            items(filteredMembers) { member ->
+            items(filteredMembers, key = { it.user.id }) { member ->
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = SurfaceCard),
@@ -1062,7 +1062,7 @@ fun MemberHistoryDialog(
                                     modifier = Modifier.fillMaxSize(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    items(payments) { p ->
+                                    items(payments, key = { it.id }) { p ->
                                         Surface(
                                             color = SurfaceLight,
                                             shape = RoundedCornerShape(10.dp),
@@ -1120,7 +1120,7 @@ fun MemberHistoryDialog(
                                     modifier = Modifier.fillMaxSize(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    items(ledger) { entry ->
+                                    items(ledger, key = { it.id }) { entry ->
                                         Surface(
                                             color = SurfaceLight,
                                             shape = RoundedCornerShape(10.dp),
@@ -1174,7 +1174,7 @@ fun MemberHistoryDialog(
                                     modifier = Modifier.fillMaxSize(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    items(attendances) { a ->
+                                    items(attendances, key = { it.id }) { a ->
                                         Surface(
                                             color = SurfaceLight,
                                             shape = RoundedCornerShape(10.dp),

@@ -268,7 +268,7 @@ fun AdminBudgetsScreen(
                     }
                 }
             } else {
-                items(budgets) { budget ->
+                items(budgets, key = { it.id }) { budget ->
                     val team = teamsMap[budget.teamId]
                     val existingInvoice = invoices.firstOrNull { it.budgetId == budget.id }
                     val budgetAllocations = if (existingInvoice != null) allocations.filter { it.invoiceId == existingInvoice.id } else emptyList()
@@ -584,7 +584,7 @@ fun AdminBudgetsScreen(
                         }
                     }
 
-                    items(invoiceAllocations) { alloc ->
+                    items(invoiceAllocations, key = { it.id }) { alloc ->
                         val member = usersMap[alloc.userId]
                         Card(
                             shape = RoundedCornerShape(10.dp),

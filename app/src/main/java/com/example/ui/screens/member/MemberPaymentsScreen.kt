@@ -198,7 +198,7 @@ fun MemberPaymentsScreen(
                         }
                     }
                 } else {
-                    items(payments) { payment ->
+                    items(payments, key = { it.id }) { payment ->
                         val existingDispute = userDisputes.firstOrNull { it.referenceType == "PAYMENT" && it.referenceId == payment.id }
                         PaymentItemCard(
                             payment = payment,
@@ -220,7 +220,7 @@ fun MemberPaymentsScreen(
                         }
                     }
                 } else {
-                    items(ledgerEntries) { entry ->
+                    items(ledgerEntries, key = { it.id }) { entry ->
                         LedgerEntryCard(entry = entry)
                     }
                 }
@@ -266,7 +266,7 @@ fun MemberPaymentsScreen(
                         }
                     }
                 } else {
-                    items(userDisputes) { dispute ->
+                    items(userDisputes, key = { it.id }) { dispute ->
                         MemberDisputeCard(dispute = dispute)
                     }
                 }
@@ -633,6 +633,7 @@ fun SubmitPaymentDialog(
     onSubmit: (amount: Double, dateMillis: Long, method: String, refNote: String, receiptNote: String?) -> Unit
 ) {
     var amountText by remember { mutableStateOf(if (suggestedAmount > 0) String.format(Locale.US, "%.2f", suggestedAmount) else "") }
+    var amountError by remember { mutableStateOf(false) }
     var selectedMethod by remember { mutableStateOf("BANK_TRANSFER") }
     var referenceNote by remember { mutableStateOf("") }
     var receiptNote by remember { mutableStateOf("") }
@@ -661,11 +662,18 @@ fun SubmitPaymentDialog(
             ) {
                 OutlinedTextField(
                     value = amountText,
-                    onValueChange = { amountText = it },
+                    onValueChange = {
+                        amountText = it
+                        amountError = false
+                    },
                     label = { Text("Payment Amount ($)") },
                     placeholder = { Text("0.00") },
                     leadingIcon = { Icon(Icons.Default.AttachMoney, contentDescription = null) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    isError = amountError,
+                    supportingText = if (amountError) {
+                        { Text("Enter an amount greater than $0.00") }
+                    } else null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("payment_amount_input"),
@@ -720,6 +728,8 @@ fun SubmitPaymentDialog(
                     val amount = amountText.toDoubleOrNull() ?: 0.0
                     if (amount > 0) {
                         onSubmit(amount, System.currentTimeMillis(), selectedMethod, referenceNote, receiptNote)
+                    } else {
+                        amountError = true
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
