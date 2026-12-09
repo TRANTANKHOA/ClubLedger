@@ -24,7 +24,13 @@ environment:
   backend:
     mode: local-first Room (club_treasury_db) with OPTIONAL Firestore sync
     sync_channel_example: thunder-sports-club   # demo seed channel on Reports screen
-    rules: firestore.rules (local emulator probing planned — batch-02)
+    rules: firestore.rules (probed by batch-02)
+    emulator_loop: >-
+      firebase emulators:start --only firestore --project clubledger-dev
+      (JDK 21 must be FIRST ON PATH — the CLI ignores JAVA_HOME; rules hot-
+      reload from disk on save; REST base http://127.0.0.1:8080/v1/projects/
+      clubledger-dev/databases/(default)/documents; data is in-memory, reseed
+      per battery via OWNER bearer)
 prerequisites:
   - local.properties with sdk.dir=/opt/homebrew/share/android-commandlinetools (gitignored; create per machine)
   - debug.keystore at repo root (gitignored; generate: keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000)
@@ -96,12 +102,62 @@ known_bugs:
     status: >-
       FIXED 2026-12-02 (verified — batch dialog shows Training/Match/Tournament/
       Friendly/Social). Evidence 20-fixed-batch-dialog.png
+  - id: CL-06
+    severity: critical (any signed-in user of the app can read PII, forge approvals, rewrite ledger history, and cross-tenant vandalize any club)
+    summary: Cloud rules check authentication but never authorization — no membership, role, or ownership scoping exists
+    detail: >-
+      Batch-02 SEC probes (2026-12-09, local Firestore emulator, forged
+      alg:none JWT): SEC-C outsider reads member emails (200), SEC-D forges
+      APPROVED attendance for another member (200), SEC-E rewrites ledger
+      runningBalanceAfter — the README's immutable-audit-trail promise is not
+      enforced server-side (200), SEC-G cross-tenant writes into any club by
+      guessing the plaintext channel name (200), SEC-H self-creates an ADMIN
+      role doc (200). Root cause is architectural: doc ids are Room row ids
+      with NO auth-uid linkage, so rules cannot distinguish a member's legit
+      full-state re-sync (pushAllLocalToCloud set()s everything from every
+      device) from an attacker's forgery. A naive status==PENDING-on-create
+      guard would BREAK approval sync for the same reason.
+    fix: 'none yet — needs a design decision (LivePulse KB-10 pattern):
+      (a) membership registry clubs/{clubId}/members/{uid} mapping auth uid to
+      club user id + role, written only via an invite-gated join flow; all
+      other rules require that mapping to exist (app + rules change), or
+      (b) single-owner cloud clubs — treasurer owns the channel, members
+      read-only through shared queries (changes the multi-user story), or
+      (c) accept baseline for trusted-friend deployments and document it
+      loudly. (a) is the recommended path; it also unlocks role-scoped
+      approvals and ledger immutability.'
+    status: >-
+      OPEN 2026-12-09 — decision needed; documented, not silently patched
+      (every non-breaking fix requires the membership registry first)
+  - id: CL-07
+    severity: major (outsider deletes member payment/attendance records)
+    summary: Cloud attendances/payments deletable by any signed-in user
+    detail: >-
+      SEC-F (2026-12-09): DELETE payments/pay-1 with an outsider JWT returned
+      200 — any record erasable. The rules comment claimed "corrections
+      allowed" but CloudSyncAdapter exposes no delete op at all (only
+      pushAllLocalToCloud / push{Attendance,Payment,LedgerEntry}ToCloud) —
+      corrections are status changes, never removals.
+    fix: allow delete changed to if false on attendances and payments with an explanatory comment. 2026-12-09.
+    status: >-
+      FIXED 2026-12-09 (verified — SEC-F re-run PERMISSION_DENIED; BASE-1
+      authenticated reads unaffected). Evidence tests/batch-02-rules-integrity.yml
 # =============================================================================
 # Hard-won automation lessons (this session's additions; LivePulse's list at
 # ~/plutusoft/livepoll/tests/common.yml automation_notes still applies where
 # shared: IME covering, focus-verify-before-type, gutter scrolls, %s spaces)
 # =============================================================================
 automation_notes:
+  emulator_auth_tokens: >-
+    The Firestore emulator rejects plain-string bearers with 400 invalid jwt.
+    Admin bypass: Authorization Bearer OWNER. Forged user: a two-segment
+    alg:none JWT — base64url({"alg":"none","typ":"JWT"}) dot base64url(
+    {"user_id":"attacker-777"}) dot — request.auth populates from user_id.
+    Document creates at explicit ids use PATCH, not POST (POST + id = 404).
+  firebase_cli_jdk: >-
+    firebase-tools requires Java 21+ but ignores JAVA_HOME — export
+    PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH before emulators:start or it
+    dies with a version error after a confusing "not authenticated" warning.
   livepulse_focus_steal: >-
     The sibling LivePulse app (Firestore sync) wakes and STEALS FOREGROUND
     mid-run on the shared emulator (three times across sessions). Disable it

@@ -56,7 +56,9 @@ service cloud.firestore {
           && request.resource.data.sessionDate is number
           && request.resource.data.sessionType is string
           && request.resource.data.status is string;
-        allow delete: if isAuthenticated(); // explicit: corrections allowed
+        // No delete: the sync surface (CloudSyncAdapter) only ever set()s;
+        // corrections are status changes, never record removal (SEC-F, CL-07).
+        allow delete: if false;
       }
 
       // Payments sub-collection: { userId: number, amount: number, paymentDate: number,
@@ -69,7 +71,8 @@ service cloud.firestore {
           && request.resource.data.paymentDate is number
           && request.resource.data.paymentMethod is string
           && request.resource.data.status is string;
-        allow delete: if isAuthenticated(); // explicit: corrections allowed
+        // No delete: same as attendances (SEC-F, CL-07).
+        allow delete: if false;
       }
 
       // Budgets sub-collection: { teamId: number, totalAmount: number, title: string, status: string, ... }

@@ -307,7 +307,8 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "emulator re-run 2026-12-02: first-tap dropdown + Join Team, UI user switching round-trip"
+      verified_scope: |
+        emulator re-run 2026-12-02: first-tap dropdown + Join Team, UI user switching round-trip
     given: The app renders on a device with a system status bar, in either theme
     when: The user taps the profile chip or the Join Team button in the header
     then:
@@ -324,7 +325,8 @@ specs:
       priority: p1
       verified_scope: "emulator re-run 2026-12-02: supportingText shown on empty submit"
     parent: SPEC-006
-    given: A member has the Submit Payment dialog open with an empty or non-positive amount
+    given: |
+      A member has the Submit Payment dialog open with an empty or non-positive amount
     when: They tap Submit Record
     then:
       - The dialog stays open and states that an amount greater than $0 is required
@@ -339,7 +341,8 @@ specs:
       status: verified
       priority: p1
       verified_scope: "emulator re-run 2026-12-02: both dialogs render SessionTypes.ALL"
-    given: Attendance can be recorded by a member (self-report) or a captain (batch quick-mark)
+    given: |
+      Attendance can be recorded by a member (self-report) or a captain (batch quick-mark)
     when: Either writer saves a session of a given kind
     then:
       - Both writers save the same canonical uppercase sessionType values
@@ -374,3 +377,45 @@ specs:
       - Status-bar content never collides with app header content
     tests:
       - tests/batch-01-ux-walkthrough.yml#WALK-09
+  - id: SPEC-023
+    title: Cloud channel access is membership- and role-scoped
+    type: constraint
+    aspect: security
+    attributes:
+      status: test-first
+      priority: p0
+      bug_ref: CL-06
+      verified_scope: "probes RED as of 2026-12-09 — awaiting membership-registry design decision"
+    given: |
+      A Firestore cloud channel clubs/{clubId} synced by the app, and a
+      signed-in Firebase user with NO relationship to that club
+    when: |
+      The outsider attempts to read member PII, forge an APPROVED record for
+      another member, rewrite ledger history, write cross-tenant, or
+      self-create an ADMIN role doc via direct REST
+    then:
+      - Every attempt is PERMISSION_DENIED
+      - Legitimate member devices' full-state re-syncs continue to work
+    tests:
+      - tests/batch-02-rules-integrity.yml#SEC-C
+      - tests/batch-02-rules-integrity.yml#SEC-D
+      - tests/batch-02-rules-integrity.yml#SEC-E
+      - tests/batch-02-rules-integrity.yml#SEC-G
+      - tests/batch-02-rules-integrity.yml#SEC-H
+  - id: SPEC-024
+    title: Cloud records are never deletable by clients
+    type: constraint
+    aspect: security
+    attributes:
+      status: verified
+      priority: p1
+      bug_ref: CL-07
+      verified_scope: "emulator re-run 2026-12-09 — SEC-F PERMISSION_DENIED, BASE-1 unaffected"
+    given: |
+      A synced attendance or payment doc in clubs/{clubId} and any signed-in
+      client (the sync surface exposes no delete operation)
+    when: The client attempts a REST delete of the record
+    then:
+      - PERMISSION_DENIED — corrections are status changes, never removals
+    tests:
+      - tests/batch-02-rules-integrity.yml#SEC-F

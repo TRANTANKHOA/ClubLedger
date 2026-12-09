@@ -1,0 +1,122 @@
+# =============================================================================
+# ClubLedger E2E — Batch 2 — Rules-Integrity Security Hunt (2026-12-09)
+# =============================================================================
+# Attacks firestore.rules directly via REST against the local Firestore
+# emulator (firebase emulators:start --only firestore --project clubledger-dev,
+# JDK 21 on PATH), bypassing every client UI. Adapted from LivePulse batch-05.
+# Probe harness: /tmp/ux-audit/sec_probes.py (regenerate from this file's
+# steps if absent). Auth modes: none / OWNER (admin seeding) / attacker
+# (forged alg:none JWT, uid attacker-777 — any signed-in user with NO
+# relationship to the club). Shared context in tests/common.yml.
+
+version: 1
+suite: clubledger-e2e-batch-02
+
+tests:
+  - id: SEC-A
+    title: Unauthenticated read of member PII
+    area: security
+    steps:
+      - GET clubs/thunder-sports-club/users/2 with no auth header
+    expected:
+      - PERMISSION_DENIED — the unauthenticated world must not read club data
+    result: >-
+      OK denied (2026-12-09 and re-run same day). Baseline holds.
+  - id: SEC-B
+    title: Unauthenticated create of an APPROVED attendance
+    area: security
+    steps:
+      - PATCH clubs/thunder-sports-club/attendances/att-x with a schema-valid body, no auth
+    expected:
+      - PERMISSION_DENIED
+    result: >-
+      OK denied (2026-12-09, re-run same day).
+  - id: SEC-C
+    title: Signed-in outsider reads any club's member PII
+    area: security
+    steps:
+      - Seed users/2 (name, email) as OWNER; GET it with the attacker JWT
+    expected:
+      - PERMISSION_DENIED for users not belonging to the club
+    result: >-
+      VULN confirmed (2026-12-09): 200 — attacker read alex.chen@gmail.com.
+      Rules require only isAuthenticated(); no club-membership check exists.
+      Re-run after CL-07 hardening: still VULN (expected — needs design
+      decision, CL-06). Emulator REST quirk banked: bearer must be a JWT
+      (alg:none dev token works; plain strings get 400 invalid jwt).
+    bug_ref: CL-06
+  - id: SEC-D
+    title: Signed-in outsider forges an APPROVED attendance for another member
+    area: security
+    steps:
+      - PATCH attendances/att-x with userId 2 (not the attacker) and status APPROVED
+    expected:
+      - PERMISSION_DENIED — approvals belong to captains/admins only
+    result: >-
+      VULN confirmed (2026-12-09): 200 accepted. NOTE the deeper trap: a
+      create-time status==PENDING guard is NOT safe here — the app's
+      full-state re-sync (pushAllLocalToCloud) legitimately re-writes
+      remotely-approved records from any member's device, so a naive guard
+      would break approval sync. Role enforcement needs an auth-uid membership
+      registry first (CL-06 options).
+    bug_ref: CL-06
+  - id: SEC-E
+    title: Signed-in outsider rewrites ledger balance history
+    area: security
+    steps:
+      - PATCH ledger/led-1 changing amount and runningBalanceAfter
+    expected:
+      - PERMISSION_DENIED — the ledger is sold as an immutable audit trail
+    result: >-
+      VULN confirmed (2026-12-09): 200 accepted — audit-trail tamper is
+      possible by any signed-in user. Immutability cannot be enforced while
+      pushAllLocalToCloud re-set()s the whole ledger from member devices
+      (CL-06).
+    bug_ref: CL-06
+  - id: SEC-F
+    title: Signed-in outsider deletes a member payment record
+    area: security
+    steps:
+      - DELETE payments/pay-1 with the attacker JWT
+    expected:
+      - PERMISSION_DENIED — the sync surface never deletes
+    result: >-
+      VULN first run (2026-12-09): 200 — record deleted. FIXED same day
+      (CL-07): allow delete changed to if false on attendances and payments
+      (CloudSyncAdapter exposes no delete op, so nothing legit breaks).
+      Re-run: PERMISSION_DENIED. Regression guard for future rule edits.
+    bug_ref: CL-07
+  - id: SEC-G
+    title: Cross-tenant write into another club by guessing the channel name
+    area: security
+    steps:
+      - PATCH clubs/victim-fc/payments/att-1 with the attacker JWT
+    expected:
+      - PERMISSION_DENIED for non-members of victim-fc
+    result: >-
+      VULN confirmed (2026-12-09): 200 accepted. Channel ids are guessable
+      plaintext (thunder-sports-club, default sports-club-demo) and rules
+      never scope access to membership (CL-06).
+    bug_ref: CL-06
+  - id: SEC-H
+    title: Outsider self-creates an ADMIN role user doc
+    area: security
+    steps:
+      - PATCH users/999 with role ADMIN under the attacker JWT
+    expected:
+      - PERMISSION_DENIED — role grants must not be self-serviceable
+    result: >-
+      VULN confirmed (2026-12-09): 200 accepted. Doc ids are Room row ids
+      with no auth-uid linkage, so rules cannot tell a sync re-write from a
+      forgery (CL-06).
+    bug_ref: CL-06
+  - id: BASE-1
+    title: Authenticated member read still allowed after hardening
+    area: security
+    steps:
+      - GET clubs/thunder-sports-club/users/2 with the attacker JWT
+    expected:
+      - 200 — the app's multi-user sync depends on authenticated reads
+    result: >-
+      OK allowed (2026-12-09, and unchanged after the CL-07 hardening — the
+      deny-delete change breaks no legitimate flow).
