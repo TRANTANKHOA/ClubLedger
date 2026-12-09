@@ -1,0 +1,115 @@
+# =============================================================================
+# ClubLedger E2E — Batch 3 — Membership-Registry Rules (CL-06 fix) 2026-12-09
+# =============================================================================
+# Verifies the clubs/{clubId}/members/{uid} registry gating every cloud rule:
+# join-code self-registration, member access preserved, outsider denied on
+# all batch-02 facets. Probe harness regenerated from these steps (see
+# common.yml automation_notes for the alg:none JWT + sub-claim requirement).
+# App-level flows verified with the -PfirestoreEmulator=true build against
+# the local Firebase emulator (firestore+auth). Shared context: common.yml.
+
+version: 1
+suite: clubledger-e2e-batch-03
+
+tests:
+  - id: REG-1
+    title: Registered member reads club users
+    area: security
+    steps:
+      - Seed club (ownerUid founder-001, joinCode RIVER2026) + members/member-777 as OWNER
+      - GET clubs/thunder-sports-club/users/2 with the member-777 token
+    expected:
+      - 200 — the app's multi-user sync depends on member reads
+    result: >-
+      OK allowed (2026-12-09). First run FAILED with evaluation error at the
+      isClubMember exists() call: the emulator populates request.auth.uid from
+      the sub claim only — user_id alone authenticates but leaves uid null.
+      Probes must send both claims (banked in automation_notes).
+  - id: REG-2
+    title: Registered member writes attendance and updates lastSyncedAt
+    area: security
+    steps:
+      - PATCH an attendance doc; PATCH the club doc lastSyncedAt (both as member-777)
+    expected:
+      - 200 for both (full-state sync from member devices must keep working)
+    result: OK allowed (2026-12-09).
+  - id: JOIN-1
+    title: Self-registration with a WRONG join code is rejected
+    area: security
+    steps:
+      - PATCH members/outsider-888 with vouchedJoinCode WRONG999
+    expected:
+      - PERMISSION_DENIED
+    result: OK denied (2026-12-09).
+  - id: JOIN-2
+    title: Self-registration with the correct code succeeds
+    area: security
+    steps:
+      - PATCH members/outsider-888 with vouchedJoinCode RIVER2026
+    expected:
+      - 200 — invite-gated self-service join
+    result: OK allowed (2026-12-09). Registry doc cleaned after the probe for re-runs.
+  - id: JOIN-3
+    title: Members cannot self-elevate their role
+    area: security
+    steps:
+      - PATCH members/outsider-888 role MEMBER to ADMIN as outsider-888
+    expected:
+      - PERMISSION_DENIED (only the owner may change roles)
+    result: OK denied (2026-12-09).
+  - id: JOIN-4
+    title: Member registry docs are not readable by other members (code leak)
+    area: security
+    steps:
+      - GET members/member-777 as outsider-888
+    expected:
+      - PERMISSION_DENIED — vouched codes are not enumerable
+    result: OK denied (2026-12-09).
+  - id: JOIN-5
+    title: joinCode and ownerUid are immutable after founding
+    area: security
+    steps:
+      - PATCH the club doc with joinCode PWNED0001 as member-777
+    expected:
+      - PERMISSION_DENIED
+    result: OK denied (2026-12-09).
+  - id: SECX-C
+    title: Batch-02 facets re-checked under registry rules
+    area: security
+    steps:
+      - Re-run SEC-C/D/E/G/H (outsider PII read, forged APPROVED, ledger rewrite, cross-tenant, self-created ADMIN)
+    expected:
+      - All PERMISSION_DENIED (were 200-accepted in batch-02)
+    result: >-
+      All denied (2026-12-09). SEC-F (deletes) also still denied. CL-06
+      authorization gap closed at the rules level.
+  - id: APP-1
+    title: Founder flow through the real app
+    area: cloud-sync
+    steps:
+      - Build with -PfirestoreEmulator=true (demo google-services.json, debug cleartext manifest)
+      - As admin Dave, Reports screen, channel thunder-sports-club (deleted from emulator first), code blank, toggle sync
+    expected:
+      - Club created with ownerUid = device uid, generated 8-char code displayed for sharing, full local tree synced, state Live Connected
+    result: >-
+      PASS (2026-12-09): state Live Connected, code XWEWUGSJ displayed; OWNER
+      REST confirmed club doc (ownerUid iSS9asWQ…, joinCode XWEWUGSJ),
+      members/{uid} written, 6 users + 5 payments (idempotent keys) + 8
+      ledger docs synced under the gated rules. Needed two build fixes found
+      by this loop: debug-only usesCleartextTraffic (Android blocks HTTP to
+      10.0.2.2) and an auth-emulator anonymous sign-in under the flag.
+  - id: APP-2
+    title: Re-enable with the persisted code is idempotent
+    area: cloud-sync
+    steps:
+      - Toggle sync off then on (fresh app process)
+    expected:
+      - Live Connected without the founder path (registry doc exists, code matches)
+    result: >-
+      PASS (2026-12-09) after two real bugs fixed: (1) the code field's
+      remember-state was composed before the founder flow ran, so blank
+      re-enable hit the founder path and errored — fixed with a
+      LaunchedEffect backfill + ifBlank fallback at the call site; (2)
+      activeJoinCode keyed off the manager's runtime activeClubId (default
+      sports-club-demo at cold start) so the getter read the wrong pref —
+      replaced with joinCodeFor(clubId).

@@ -59,6 +59,15 @@ fun AdminReportsScreen(
     }
 
     var clubIdInput by remember { mutableStateOf("thunder-sports-club") }
+    var joinCodeInput by remember { mutableStateOf("") }
+
+    // The founder flow generates the code AFTER this screen was composed —
+    // backfill the field once it exists so re-enabling (and sharing) works.
+    LaunchedEffect(clubIdInput) {
+        if (joinCodeInput.isBlank()) {
+            joinCodeInput = viewModel.joinCodeFor(clubIdInput) ?: ""
+        }
+    }
 
     LazyColumn(
         modifier = modifier
@@ -151,7 +160,10 @@ fun AdminReportsScreen(
                             checked = cloudSyncState !is com.example.data.remote.CloudSyncState.Disabled,
                             onCheckedChange = { enabled ->
                                 if (enabled) {
-                                    viewModel.enableCloudSync(clubIdInput)
+                                    viewModel.enableCloudSync(
+                                        clubIdInput,
+                                        joinCodeInput.ifBlank { viewModel.joinCodeFor(clubIdInput) ?: "" }
+                                    )
                                 } else {
                                     viewModel.disableCloudSync()
                                 }
@@ -170,6 +182,35 @@ fun AdminReportsScreen(
                         shape = RoundedCornerShape(10.dp),
                         singleLine = true
                     )
+
+                    OutlinedTextField(
+                        value = joinCodeInput,
+                        onValueChange = { joinCodeInput = it.uppercase() },
+                        label = { Text("Channel Access Code") },
+                        placeholder = { Text("Leave blank to create a new channel") },
+                        leadingIcon = { Icon(Icons.Default.Key, contentDescription = null) },
+                        supportingText = {
+                            Text(
+                                if (joinCodeInput.isBlank())
+                                    "First device on a new channel generates the code; members enter the code shared by the treasurer"
+                                else "Members must enter this exact code to join the channel"
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("join_code_input"),
+                        shape = RoundedCornerShape(10.dp),
+                        singleLine = true
+                    )
+
+                    val registeredCode = viewModel.joinCodeFor(clubIdInput)
+                    if (registeredCode != null) {
+                        Text(
+                            text = "Access code for this channel: $registeredCode — share it with members you invite",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
 
                     Button(
                         onClick = { viewModel.syncAllToCloud() },

@@ -7,28 +7,95 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // The signed-in user's auth uid.
+    function authUid() {
+      return request.auth.uid;
+    }
+
+    // The founder/owner uid stored on the club doc.
+    function clubOwner(clubId) {
+      return get(/databases/$(database)/documents/clubs/$(clubId)).data.ownerUid;
+    }
+
+    // The club's join code (shared out-of-band by the owner).
+    function clubJoinCode(clubId) {
+      return get(/databases/$(database)/documents/clubs/$(clubId)).data.joinCode;
+    }
+
+    // Membership registry: clubs/{clubId}/members/{uid} must exist for the
+    // signed-in user. Every read/write on a club tree is gated on this —
+    // being signed in is never enough (CL-06).
+    function isClubMember(clubId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(authUid()));
+    }
+
+    function isClubOwner(clubId) {
+      return isAuthenticated() && clubOwner(clubId) == authUid();
+    }
+
     // Reserved for future per-user document ownership rules.
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
     // ClubLedger Collections: /clubs/{clubId}/...
-    // Doc ids are Room row ids stored as strings. Baseline rules: any
-    // signed-in club member may read their club tree and write with basic
-    // field-type validation. Tighten before real multi-tenant use
-    // (role-based writes, immutable ledger, per-user ownership).
+    // Doc ids are Room row ids stored as strings. Access model (CL-06 fix):
+    //   - the club tree is readable/writable ONLY by registered members
+    //   - registration self-service: write members/{uid} presenting the
+    //     club's joinCode; the vouched code is stored in the member doc and
+    //     readable only by the member themselves and the owner
+    //   - the founder creates the club doc with ownerUid = their uid and a
+    //     generated joinCode; both are immutable afterwards
+    // Role-scoped writes (approval-only status transitions, ledger
+    // immutability) remain a documented follow-up — the app's full-state
+    // re-sync from every member device precludes them until the sync
+    // protocol is partitioned by writer.
     match /clubs/{clubId} {
-      // Club metadata: { clubId: string, lastSyncedAt: number }
-      allow get, list: if isAuthenticated();
-      allow create, update: if isAuthenticated()
+      // Club metadata: { clubId, ownerUid, joinCode, lastSyncedAt }
+      allow get: if isClubMember(clubId) || isClubOwner(clubId);
+      allow list: if isClubMember(clubId);
+      allow create: if isAuthenticated()
         && request.resource.data.clubId is string
+        && request.resource.data.ownerUid == authUid()
+        && request.resource.data.joinCode is string
+        && request.resource.data.joinCode.size() >= 6
         && request.resource.data.lastSyncedAt is number;
+      allow update: if isClubMember(clubId)
+        && request.resource.data.clubId is string
+        && request.resource.data.lastSyncedAt is number
+        // ownerUid and joinCode are immutable after founding
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.joinCode == resource.data.joinCode;
       allow delete: if false; // club trees are never deleted from the client
+
+      // Membership registry: { clubUserId: number, role: string,
+      //                        vouchedJoinCode: string, joinedAt: number }
+      match /members/{memberUid} {
+        allow get: if isAuthenticated()
+          && (authUid() == memberUid || isClubOwner(clubId)); // join codes are not enumerable
+        allow list: if isClubOwner(clubId);
+        allow create: if isAuthenticated()
+          && authUid() == memberUid
+          && request.resource.data.vouchedJoinCode == clubJoinCode(clubId)
+          && request.resource.data.clubUserId is number
+          && request.resource.data.role is string
+          && request.resource.data.joinedAt is number;
+        allow update: if isAuthenticated()
+          && authUid() == memberUid
+          && request.resource.data.vouchedJoinCode == resource.data.vouchedJoinCode
+          && request.resource.data.clubUserId is number
+          && request.resource.data.role is string
+          && request.resource.data.joinedAt is number
+          // members cannot self-elevate their role
+          && (request.resource.data.role == resource.data.role || isClubOwner(clubId));
+        allow delete: if false;
+      }
 
       // Users sub-collection: { id: number, name: string, email: string, role: string, ... }
       match /users/{userId} {
-        allow read: if isAuthenticated();
-        allow create, update: if isAuthenticated()
+        allow read: if isClubMember(clubId);
+        allow create, update: if isClubMember(clubId)
           && request.resource.data.id is number
           && request.resource.data.name is string
           && request.resource.data.email is string
@@ -38,8 +105,8 @@ service cloud.firestore {
 
       // Teams sub-collection: { id: number, name: string, sportType: string, ... }
       match /teams/{teamId} {
-        allow read: if isAuthenticated();
-        allow create, update: if isAuthenticated()
+        allow read: if isClubMember(clubId);
+        allow create, update: if isClubMember(clubId)
           && request.resource.data.id is number
           && request.resource.data.name is string
           && request.resource.data.sportType is string;
@@ -49,8 +116,8 @@ service cloud.firestore {
       // Attendances sub-collection: { userId: number, teamId: number, sessionDate: number,
       //                               sessionType: string, status: string, ... }
       match /attendances/{attendanceId} {
-        allow read: if isAuthenticated();
-        allow create, update: if isAuthenticated()
+        allow read: if isClubMember(clubId);
+        allow create, update: if isClubMember(clubId)
           && request.resource.data.userId is number
           && request.resource.data.teamId is number
           && request.resource.data.sessionDate is number
@@ -64,8 +131,8 @@ service cloud.firestore {
       // Payments sub-collection: { userId: number, amount: number, paymentDate: number,
       //                             paymentMethod: string, status: string, ... }
       match /payments/{paymentId} {
-        allow read: if isAuthenticated();
-        allow create, update: if isAuthenticated()
+        allow read: if isClubMember(clubId);
+        allow create, update: if isClubMember(clubId)
           && request.resource.data.userId is number
           && request.resource.data.amount is number
           && request.resource.data.paymentDate is number
@@ -77,8 +144,8 @@ service cloud.firestore {
 
       // Budgets sub-collection: { teamId: number, totalAmount: number, title: string, status: string, ... }
       match /budgets/{budgetId} {
-        allow read: if isAuthenticated();
-        allow create, update: if isAuthenticated()
+        allow read: if isClubMember(clubId);
+        allow create, update: if isClubMember(clubId)
           && request.resource.data.teamId is number
           && request.resource.data.totalAmount is number
           && request.resource.data.title is string
@@ -91,8 +158,8 @@ service cloud.firestore {
       // { userId: number, amount: number, runningBalanceAfter: number,
       //   type: string, referenceType: string, createdAt: number, ... }
       match /ledger/{ledgerId} {
-        allow read: if isAuthenticated();
-        allow create, update: if isAuthenticated()
+        allow read: if isClubMember(clubId);
+        allow create, update: if isClubMember(clubId)
           && request.resource.data.userId is number
           && request.resource.data.amount is number
           && request.resource.data.runningBalanceAfter is number
@@ -102,10 +169,9 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Disputes sub-collection (schema not final — auth-only baseline)
+      // Disputes sub-collection (schema not final — member-gated baseline)
       match /disputes/{disputeId} {
-        allow read: if isAuthenticated();
-        allow write: if isAuthenticated();
+        allow read, write: if isClubMember(clubId);
       }
     }
 

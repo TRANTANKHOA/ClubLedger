@@ -5,6 +5,7 @@ import android.util.Log
 import com.example.data.dao.ClubDao
 import com.example.data.entity.*
 import com.example.util.SecurityDefenseHelper
+import java.security.SecureRandom
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -72,8 +73,16 @@ class FirestoreSyncManager(
     private fun checkFirebaseAvailability() {
         try {
             if (isBackendConfigured()) {
-                firestore = FirebaseFirestore.getInstance()
-                auth = FirebaseAuth.getInstance()
+                val db = FirebaseFirestore.getInstance()
+                val firebaseAuth = FirebaseAuth.getInstance()
+                if (com.example.BuildConfig.FIRESTORE_EMULATOR) {
+                    // Local verification loop (gradle -PfirestoreEmulator=true):
+                    // 10.0.2.2 is the host loopback as seen from the Android emulator.
+                    db.useEmulator("10.0.2.2", 8080)
+                    firebaseAuth.useEmulator("10.0.2.2", 9099)
+                }
+                firestore = db
+                auth = firebaseAuth
             } else {
                 Log.d(TAG, "Firebase is not configured with google-services.json yet.")
             }
@@ -82,7 +91,104 @@ class FirestoreSyncManager(
         }
     }
 
-    override fun enableCloudSync(clubId: String) {
+    private fun prefs() = context.getSharedPreferences("cloud_sync", Context.MODE_PRIVATE)
+
+    override fun joinCodeFor(clubId: String): String? =
+        prefs().getString("join_code_${clubId.trim().ifEmpty { "sports-club-demo" }}", null)
+
+    /**
+     * Generates a human-shareable access code: 8 chars, unambiguous alphabet
+     * (no 0/O or 1/I) — same readability constraints as team invite codes.
+     */
+    private fun generateJoinCode(): String {
+        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        return (1..8).map { alphabet[SecureRandom().nextInt(alphabet.length)] }.joinToString("")
+    }
+
+    /**
+     * Registers the signed-in user in clubs/{clubId}/members/{uid} (CL-06 fix).
+     *
+     * Rules arbitrate — the client never needs (or has) read access to the
+     * club doc before joining: a members write with the correct join code
+     * succeeds; a blank code on a brand-new channel takes the founder path
+     * (create the club doc with a generated code, then self-register).
+     * Returns the effective join code, or null with syncState set to Error.
+     */
+    private suspend fun registerMembership(
+        db: FirebaseFirestore,
+        uid: String,
+        joinCode: String,
+        clubUserId: Long,
+        role: String
+    ): String? {
+        val clubId = activeClubId
+        val clubRef = db.collection("clubs").document(clubId)
+        val membersRef = clubRef.collection("members").document(uid)
+        val code = joinCode.trim().uppercase()
+
+        suspend fun writeMember(vouched: String) {
+            membersRef.set(
+                mapOf(
+                    "clubUserId" to clubUserId,
+                    "role" to role,
+                    "vouchedJoinCode" to vouched,
+                    "joinedAt" to System.currentTimeMillis()
+                )
+            ).await()
+        }
+
+        // 1. Member path (also the founder path when a code was typed).
+        if (code.isNotBlank()) {
+            try {
+                // Members can always read their own registry doc — if this
+                // device already joined with the same code, re-registration
+                // is a no-op (a role change since joining would otherwise be
+                // denied by the role-immutability rule).
+                val mine = membersRef.get().await()
+                if (mine.exists() && mine.getString("vouchedJoinCode") == code) {
+                    return code
+                }
+                writeMember(code)
+                prefs().edit().putString("join_code_$clubId", code).apply()
+                return code
+            } catch (e: Exception) {
+                _syncState.value = CloudSyncState.Error(
+                    "Channel access code rejected for '${clubId}'. Check the code with the treasurer."
+                )
+                return null
+            }
+        }
+
+        // 2. Founder path: blank code — create the channel with a generated code.
+        val generated = generateJoinCode()
+        return try {
+            // set+merge on a missing doc evaluates the CREATE rule (ownerUid
+            // must be ours); on an existing doc the UPDATE rule's immutability
+            // checks deny foreign re-founds. Android SDK has no create().
+            clubRef.set(
+                mapOf(
+                    "clubId" to clubId,
+                    "ownerUid" to uid,
+                    "joinCode" to generated,
+                    "lastSyncedAt" to System.currentTimeMillis()
+                ),
+                SetOptions.merge()
+            ).await()
+            writeMember(generated)
+            prefs().edit().putString("join_code_$clubId", generated).apply()
+            generated
+        } catch (e: Exception) {
+            // Either the channel exists (someone else founded it — a code is
+            // required to join) or the write was denied for another reason.
+            _syncState.value = CloudSyncState.Error(
+                "Channel '${clubId}' already exists (or access was denied). " +
+                    "Ask the treasurer for its access code and enter it above."
+            )
+            null
+        }
+    }
+
+    override fun enableCloudSync(clubId: String, joinCode: String, clubUserId: Long, role: String) {
         activeClubId = clubId.trim().ifEmpty { "sports-club-demo" }
         _syncState.value = CloudSyncState.Connecting
 
@@ -93,12 +199,29 @@ class FirestoreSyncManager(
                 }
 
                 val db = firestore
-                if (db == null) {
+                val currentAuth = auth
+                if (db == null || currentAuth == null) {
                     _syncState.value = CloudSyncState.Error(
                         "Firebase not initialized on device. Add google-services.json to sync across live devices."
                     )
                     return@launch
                 }
+
+                if (com.example.BuildConfig.FIRESTORE_EMULATOR && currentAuth.currentUser == null) {
+                    // Debug-only anonymous identity for the local emulator loop.
+                    currentAuth.signInAnonymously().await()
+                }
+
+                val uid = currentAuth.currentUser?.uid
+                if (uid.isNullOrBlank()) {
+                    _syncState.value = CloudSyncState.Error(
+                        "Sign in with Cloud Account Authentication (below) before enabling sync."
+                    )
+                    return@launch
+                }
+
+                val registered = registerMembership(db, uid, joinCode, clubUserId, role)
+                    ?: return@launch
 
                 // Attach real-time listeners for multi-user remote updates
                 attachRemoteListeners(db, activeClubId)

@@ -22,3 +22,4 @@ debug.keystore
 # Firebase CLI local emulator logs
 firebase-debug.log
 firestore-debug.log
+app/google-services.json

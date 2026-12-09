@@ -20,6 +20,10 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Local verification loop: gradle -PfirestoreEmulator=true assembleDebug
+    // points Firestore + Auth at the host emulator (10.0.2.2 from the AVD).
+    buildConfigField("boolean", "FIRESTORE_EMULATOR", project.hasProperty("firestoreEmulator").toString())
   }
 
   signingConfigs {

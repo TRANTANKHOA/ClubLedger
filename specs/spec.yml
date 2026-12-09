@@ -382,10 +382,12 @@ specs:
     type: constraint
     aspect: security
     attributes:
-      status: test-first
+      status: verified
       priority: p0
       bug_ref: CL-06
-      verified_scope: "probes RED as of 2026-12-09 — awaiting membership-registry design decision"
+      verified_scope: |
+        batch-03 probes + real app founder/re-join flows on the local emulator, 2026-12-09;
+        residual in-club role scoping documented in CL-06
     given: |
       A Firestore cloud channel clubs/{clubId} synced by the app, and a
       signed-in Firebase user with NO relationship to that club
@@ -402,6 +404,9 @@ specs:
       - tests/batch-02-rules-integrity.yml#SEC-E
       - tests/batch-02-rules-integrity.yml#SEC-G
       - tests/batch-02-rules-integrity.yml#SEC-H
+      - tests/batch-03-rules-membership.yml#SECX-C
+      - tests/batch-03-rules-membership.yml#REG-1
+      - tests/batch-03-rules-membership.yml#REG-2
   - id: SPEC-024
     title: Cloud records are never deletable by clients
     type: constraint
@@ -410,7 +415,7 @@ specs:
       status: verified
       priority: p1
       bug_ref: CL-07
-      verified_scope: "emulator re-run 2026-12-09 — SEC-F PERMISSION_DENIED, BASE-1 unaffected"
+      verified_scope: emulator re-run 2026-12-09 — SEC-F PERMISSION_DENIED, BASE-1 unaffected
     given: |
       A synced attendance or payment doc in clubs/{clubId} and any signed-in
       client (the sync surface exposes no delete operation)
@@ -419,3 +424,27 @@ specs:
       - PERMISSION_DENIED — corrections are status changes, never removals
     tests:
       - tests/batch-02-rules-integrity.yml#SEC-F
+  - id: SPEC-025
+    title: Channel joining is invite-gated by a join code
+    type: constraint
+    aspect: security
+    attributes:
+      status: verified
+      priority: p1
+      verified_scope: "emulator probes + real app flow, 2026-12-09"
+    given: |
+      A cloud channel clubs/{clubId} founded with an ownerUid and a join code,
+      and a signed-in user who wants to join it
+    when: |
+      The user self-registers in members/{uid} by vouching a join code
+      (blank code on a new channel founds it and generates the code)
+    then:
+      - A wrong code is PERMISSION_DENIED; the correct code registers membership
+      - Registry roles are immutable to their owner; the join code and ownerUid are immutable after founding
+      - The founder device displays the generated code for sharing; re-enabling sync with the persisted code is idempotent
+    tests:
+      - tests/batch-03-rules-membership.yml#JOIN-1
+      - tests/batch-03-rules-membership.yml#JOIN-2
+      - tests/batch-03-rules-membership.yml#JOIN-5
+      - tests/batch-03-rules-membership.yml#APP-1
+      - tests/batch-03-rules-membership.yml#APP-2

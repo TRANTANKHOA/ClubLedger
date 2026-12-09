@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug builds only: allow cleartext HTTP so the local verification
+         loop (gradle -PfirestoreEmulator=true, Firestore/Auth on 10.0.2.2)
+         can talk to the host Firebase emulators. Release unaffected. -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

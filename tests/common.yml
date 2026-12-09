@@ -117,18 +117,23 @@ known_bugs:
       full-state re-sync (pushAllLocalToCloud set()s everything from every
       device) from an attacker's forgery. A naive status==PENDING-on-create
       guard would BREAK approval sync for the same reason.
-    fix: 'none yet — needs a design decision (LivePulse KB-10 pattern):
-      (a) membership registry clubs/{clubId}/members/{uid} mapping auth uid to
-      club user id + role, written only via an invite-gated join flow; all
-      other rules require that mapping to exist (app + rules change), or
-      (b) single-owner cloud clubs — treasurer owns the channel, members
-      read-only through shared queries (changes the multi-user story), or
-      (c) accept baseline for trusted-friend deployments and document it
-      loudly. (a) is the recommended path; it also unlocks role-scoped
-      approvals and ledger immutability.'
+    fix: >-
+      Option (a) LANDED 2026-12-09 (batch-03): clubs/{clubId}/members/{uid}
+      registry gates every rule; club docs carry immutable ownerUid +
+      joinCode; members self-register by vouching the join code (8-char
+      unambiguous alphabet); roles on registry docs are owner-changeable
+      only; app gained the Channel Access Code field, generated code display
+      for sharing, and a -PfirestoreEmulator=true local loop (demo
+      google-services.json is gitignored).
     status: >-
-      OPEN 2026-12-09 — decision needed; documented, not silently patched
-      (every non-breaking fix requires the membership registry first)
+      FIXED 2026-12-09 — verified by batch-03 probes (REG/JOIIN/SECX) and the
+      real app founder + re-join flows against the local emulator. RESIDUAL,
+      documented: role-scoped WRITES within a club (approval-only status
+      transitions, true ledger immutability) remain impossible while every
+      member device full-state re-syncs the whole tree — tracked as the
+      follow-up design item (partitioned sync protocol); reads/PII, forgery
+      from OUTSIDE the club, cross-tenant writes, deletes, and self-elevation
+      are all closed.
   - id: CL-07
     severity: major (outsider deletes member payment/attendance records)
     summary: Cloud attendances/payments deletable by any signed-in user

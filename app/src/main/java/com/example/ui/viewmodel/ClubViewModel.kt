@@ -63,9 +63,18 @@ class ClubViewModel(application: Application) : AndroidViewModel(application) {
     val authState: StateFlow<AuthState> = authManager.authState
     fun isFirebaseConfigured(): Boolean = cloudSyncAdapter.isBackendConfigured()
 
-    fun enableCloudSync(clubId: String) {
-        cloudSyncAdapter.enableCloudSync(clubId)
-        _snackbarMessage.value = "Cloud Sync enabled for Club ID: $clubId"
+    /** Access code this device registered for a channel, for sharing in Reports. */
+    fun joinCodeFor(clubId: String): String? = cloudSyncAdapter.joinCodeFor(clubId)
+
+    fun enableCloudSync(clubId: String, joinCode: String) {
+        val user = _currentUser.value
+        cloudSyncAdapter.enableCloudSync(
+            clubId = clubId,
+            joinCode = joinCode,
+            clubUserId = user?.id ?: 0L,
+            role = user?.role ?: "MEMBER"
+        )
+        _snackbarMessage.value = "Cloud Sync connecting to Club ID: $clubId"
     }
 
     fun disableCloudSync() {
