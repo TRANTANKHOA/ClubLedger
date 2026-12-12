@@ -139,6 +139,12 @@ tests:
       FAIL (2026-11-30): light body between dark header/footer; status text
       collides with header; KPI cards render glitched frames-within-frames.
       CL-02. Evidence: 18-dark-overview.png.
+      Re-run (2026-12-13, post-fix build): PASS — dark surfaces throughout
+      (24-dark-member-dashboard.png, 25/27-dark-admin-*.png), KPI glitch
+      gone, headings visible (InkNavy), status-bar no longer collides
+      (CL-01 insets). Day mode regression-checked clean
+      (28-day-regression.png). Residual polish noted in CL-02 (snackbar,
+      nav-label dimness).
     bug_ref: CL-02
   - id: WALK-10
     title: Fling scroll stays in frame budget

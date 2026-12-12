@@ -63,8 +63,20 @@ known_bugs:
       light body, status text colliding with header content, KPI cards rendering
       glitched frames-within-frames. Theme.kt defines dark/light schemes but
       screens hardcode light container colors (Color.kt statics).
-    fix: route screen containers/cards through MaterialTheme.colorScheme (or the palette system), not hardcoded light colors.
-    status: OPEN (P1 #2)
+    fix: >-
+      Landed 2026-12-13: Color.kt public tokens became theme-dynamic getters
+      (snapshot-state flag flipped by ClubLedgerTheme, which now honors
+      isSystemInDarkTheme) — surface/text/status-container families carry
+      dark pairs (LivePulse status-pairs discipline); SecondaryNavy-as-ink
+      split into a dynamic InkNavy token (26 call sites) so headings survive
+      dark surfaces. Zero call-site changes beyond the ink rename.
+    status: >-
+      FIXED 2026-12-13 — dark walk verified member dashboard + admin overview
+      (KPI frames-within-frames glitch GONE, no light patches, no invisible
+      text) and day-mode regression check clean (28-day-regression.png).
+      Polish follow-ups, non-blocking: platform-styled snackbar stays light,
+      bottom-nav inactive labels slightly dim, secondary buttons tonally
+      grayer than cards.
   - id: CL-03
     severity: major (list fling jank on real devices)
     summary: 0 of 22 LazyColumn items() calls use stable keys; aggregates recomputed inline

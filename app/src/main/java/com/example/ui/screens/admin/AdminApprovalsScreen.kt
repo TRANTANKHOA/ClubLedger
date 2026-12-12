@@ -697,7 +697,7 @@ fun AdminApprovalsScreen(
                                     text = dispute.title,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = SecondaryNavy
+                                    color = InkNavy
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(

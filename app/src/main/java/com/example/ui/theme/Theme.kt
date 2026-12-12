@@ -2,6 +2,7 @@ package com.example.ui.theme
 
 import android.app.Activity
 import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -22,7 +23,7 @@ private val DarkColorScheme = darkColorScheme(
     onPrimaryContainer = Color.White,
     secondary = SecondaryLight,
     onSecondary = Color.White,
-    secondaryContainer = SecondaryNavy,
+    secondaryContainer = InkNavy,
     onSecondaryContainer = Color.White,
     tertiary = GoldAccent,
     background = SurfaceDark,
@@ -37,7 +38,7 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = PrimaryContainer,
     onPrimaryContainer = OnPrimaryContainer,
-    secondary = SecondaryNavy,
+    secondary = InkNavy,
     onSecondary = Color.White,
     secondaryContainer = SecondaryContainer,
     onSecondaryContainer = OnSecondaryContainer,
@@ -51,9 +52,7 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun ClubLedgerTheme(
-    // Screens still hardcode light-mode tokens (SurfaceCard, TextPrimary, SurfaceLight),
-    // so dark mode stays opt-in until those are migrated to MaterialTheme.colorScheme.
-    darkTheme: Boolean = false,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -65,6 +64,10 @@ fun ClubLedgerTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
+
+    // Flip the theme-dynamic Color.kt tokens alongside the scheme (CL-02):
+    // screens read those tokens directly, so both must agree.
+    setAppDarkMode(darkTheme)
 
     val view = LocalView.current
     if (!view.isInEditMode) {

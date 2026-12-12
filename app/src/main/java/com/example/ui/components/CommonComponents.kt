@@ -109,7 +109,7 @@ fun UserRoleSwitcherHeader(
     var expanded by remember { mutableStateOf(false) }
 
     Surface(
-        color = SecondaryNavy,
+        color = InkNavy,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -366,7 +366,7 @@ fun CostCalculationDialog(
                             text = "PROPORTIONAL FORMULA",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = SecondaryNavy
+                            color = InkNavy
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(

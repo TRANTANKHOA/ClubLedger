@@ -101,7 +101,7 @@ fun JoinTeamWithLinkDialog(
                                 .background(SecondaryNavy.copy(alpha = 0.15f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.GroupAdd, contentDescription = null, tint = SecondaryNavy, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Default.GroupAdd, contentDescription = null, tint = InkNavy, modifier = Modifier.size(22.dp))
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {

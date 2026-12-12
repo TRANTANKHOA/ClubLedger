@@ -578,8 +578,8 @@ fun AdminBudgetsScreen(
                                     .padding(10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Total Budget: $${String.format(Locale.US, "%.2f", invoice.totalAmount)}", fontWeight = FontWeight.Bold, color = SecondaryNavy)
-                                Text("Sessions: ${invoice.totalApprovedSessions}", fontWeight = FontWeight.Bold, color = SecondaryNavy)
+                                Text("Total Budget: $${String.format(Locale.US, "%.2f", invoice.totalAmount)}", fontWeight = FontWeight.Bold, color = InkNavy)
+                                Text("Sessions: ${invoice.totalApprovedSessions}", fontWeight = FontWeight.Bold, color = InkNavy)
                             }
                         }
                     }

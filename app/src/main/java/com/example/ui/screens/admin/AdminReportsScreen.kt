@@ -100,7 +100,7 @@ fun AdminReportsScreen(
                     value = "$${String.format(Locale.US, "%.2f", totalBudgeted)}",
                     subtitle = "${budgets.size} budget cycle${if (budgets.size == 1) "" else "s"}",
                     icon = Icons.Default.ReceiptLong,
-                    iconColor = SecondaryNavy,
+                    iconColor = InkNavy,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -229,7 +229,7 @@ fun AdminReportsScreen(
                         text = "Cloud Account Authentication",
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelLarge,
-                        color = SecondaryNavy
+                        color = InkNavy
                     )
 
                     // Auth State Display
@@ -315,7 +315,7 @@ fun AdminReportsScreen(
                             modifier = Modifier.weight(1f).testTag("apple_auth_btn"),
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)
                         ) {
-                            Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp), tint = SecondaryNavy)
+                            Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp), tint = InkNavy)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Apple", style = MaterialTheme.typography.labelMedium)
                         }

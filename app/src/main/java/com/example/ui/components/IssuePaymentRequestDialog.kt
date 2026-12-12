@@ -155,7 +155,7 @@ fun IssuePaymentRequestDialog(
                             text = "1. Fee Category Preset",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = SecondaryNavy
+                            color = InkNavy
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         val presets = listOf("Uniform & Kit", "Tournament", "League Registration", "Field Surcharge", "Custom")
@@ -170,7 +170,7 @@ fun IssuePaymentRequestDialog(
                                     onClick = { updatePreset(preset) },
                                     label = { Text(preset, style = MaterialTheme.typography.bodySmall) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = SecondaryNavy,
+                                        selectedContainerColor = InkNavy,
                                         selectedLabelColor = Color.White
                                     )
                                 )
@@ -187,7 +187,7 @@ fun IssuePaymentRequestDialog(
                                     onClick = { updatePreset(preset) },
                                     label = { Text(preset, style = MaterialTheme.typography.bodySmall) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = SecondaryNavy,
+                                        selectedContainerColor = InkNavy,
                                         selectedLabelColor = Color.White
                                     )
                                 )
@@ -201,7 +201,7 @@ fun IssuePaymentRequestDialog(
                             text = "2. Request Details & Amount",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = SecondaryNavy
+                            color = InkNavy
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         OutlinedTextField(
@@ -290,7 +290,7 @@ fun IssuePaymentRequestDialog(
                                 text = "3. Target Members (${selectedUserIds.size}/${playingMembers.size})",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = SecondaryNavy
+                                color = InkNavy
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(

@@ -368,8 +368,10 @@ specs:
     type: quality
     aspect: theming
     attributes:
-      status: draft
+      status: verified
       priority: p1
+      bug_ref: CL-02
+      verified_scope: "emulator dark walk 2026-12-13 — member + admin screens, KPI glitch gone, day-mode regression clean"
     given: The device is in system dark mode
     when: Any screen renders
     then:

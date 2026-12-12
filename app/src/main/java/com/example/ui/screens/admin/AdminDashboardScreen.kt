@@ -135,7 +135,7 @@ fun AdminDashboardScreen(
                     subtitle = "${budgets.size} declared budget items",
                     icon = Icons.Default.ReceiptLong,
                     containerColor = SecondaryNavy.copy(alpha = 0.08f),
-                    iconColor = SecondaryNavy,
+                    iconColor = InkNavy,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -157,7 +157,7 @@ fun AdminDashboardScreen(
                 text = "Quick Actions",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = SecondaryNavy
+                color = InkNavy
             )
         }
 

@@ -113,7 +113,7 @@ fun RecordBatchAttendanceDialog(
                             text = "1. Select Team",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = SecondaryNavy
+                            color = InkNavy
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(
@@ -143,7 +143,7 @@ fun RecordBatchAttendanceDialog(
                             text = "2. Session Type",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = SecondaryNavy
+                            color = InkNavy
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         val sessionTypes = SessionTypes.ALL
@@ -157,7 +157,7 @@ fun RecordBatchAttendanceDialog(
                                     onClick = { selectedSessionType = type },
                                     label = { Text(SessionTypes.display(type), style = MaterialTheme.typography.bodySmall) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = SecondaryNavy,
+                                        selectedContainerColor = InkNavy,
                                         selectedLabelColor = Color.White
                                     )
                                 )
@@ -174,7 +174,7 @@ fun RecordBatchAttendanceDialog(
                                     onClick = { selectedSessionType = type },
                                     label = { Text(SessionTypes.display(type), style = MaterialTheme.typography.bodySmall) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = SecondaryNavy,
+                                        selectedContainerColor = InkNavy,
                                         selectedLabelColor = Color.White
                                     )
                                 )
@@ -188,7 +188,7 @@ fun RecordBatchAttendanceDialog(
                             text = "3. Session Date & Notes",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = SecondaryNavy
+                            color = InkNavy
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Surface(
@@ -231,7 +231,7 @@ fun RecordBatchAttendanceDialog(
                                 text = "4. Mark Present Players (${selectedUserIds.size}/${teamMembers.size})",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = SecondaryNavy
+                                color = InkNavy
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(

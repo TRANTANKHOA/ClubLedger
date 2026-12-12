@@ -45,7 +45,7 @@ fun ResolveDisputeDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Gavel, contentDescription = null, tint = SecondaryNavy, modifier = Modifier.size(24.dp))
+                Icon(Icons.Default.Gavel, contentDescription = null, tint = InkNavy, modifier = Modifier.size(24.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Resolve Dispute #${dispute.id}", fontWeight = FontWeight.Bold)
             }
@@ -86,7 +86,7 @@ fun ResolveDisputeDialog(
                         Text(
                             text = dispute.title,
                             fontWeight = FontWeight.SemiBold,
-                            color = SecondaryNavy
+                            color = InkNavy
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
