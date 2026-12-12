@@ -163,4 +163,12 @@ tests:
       composables + debug overhead dominate raw fling. Next levers: item layout
       simplification, release-build (R8) measurement. Mirrors LivePulse KB-14
       (model-layer caching moved 81->61 ms there).
+      Re-run (2026-12-13, fresh AVD after disk-incident wipe): CRASH first —
+      duplicate-key IllegalArgumentException mid-fling (P0 regression from the
+      keying pass: teamStats team.id 2 vs memberSummaries user.id 2 in one
+      LazyColumn). FIXED same day: all 22 keys namespaced per entity type.
+      Post-fix: debug p50 77 ms no crash; RELEASE variant (debug-key-signed)
+      cold start 846 ms (debug 3009), fling p50 69 ms. CL-03 closed — emulator
+      absolutes are software-GPU-inflated; real-device profiling only if
+      field-reported.
     bug_ref: CL-03

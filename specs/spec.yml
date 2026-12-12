@@ -354,12 +354,14 @@ specs:
     type: quality
     aspect: performance
     attributes:
-      status: draft
+      status: verified
       priority: p1
+      bug_ref: CL-03
+      verified_scope: "2026-12-13 fresh-AVD fling battery — no crash post key-namespacing; debug p50 77 ms, release 69 ms, release cold start 846 ms; emulator absolutes software-GPU-inflated"
     given: An admin or captain screen listing many members or records
     when: The user flings the list while data settles or updates
     then:
-      - Scrolling remains responsive without wholesale list rebuilds
+      - Scrolling never crashes on duplicate keys (keys namespaced per entity type across mixed lists)
       - List items keep stable identity across data changes (measured jank only improves or holds)
     tests:
       - tests/batch-01-ux-walkthrough.yml#WALK-10

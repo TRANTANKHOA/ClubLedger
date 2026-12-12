@@ -309,7 +309,7 @@ fun IssuePaymentRequestDialog(
                         }
                     }
 
-                    items(playingMembers, key = { it.id }) { member ->
+                    items(playingMembers, key = { "user-${it.id}" }) { member ->
                         val isChecked = selectedUserIds.contains(member.id)
                         Surface(
                             shape = RoundedCornerShape(12.dp),

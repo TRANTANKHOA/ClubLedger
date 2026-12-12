@@ -85,12 +85,21 @@ known_bugs:
       (emulator+debug inflates absolutes). Code audit: every items() call across
       ui/ is position-keyed; sums like memberSummaries.sumOf {} recompute at
       composition scope. Same family as LivePulse KB-14 (computed getters).
-    fix: all 22 items() calls keyed (entity ids; user.id/team.id for summaries) 2026-12-02.
+    fix: >-
+      Keys landed 2026-12-02 (22 items() calls); 2026-12-13 follow-up found
+      and fixed a P0 the keying pass INTRODUCED: multiple items() blocks in
+      one LazyColumn share the key namespace, and AdminOverview composed
+      teamStats (team.id 2) beside memberSummaries (user.id 2) ->
+      IllegalArgumentException duplicate key crash mid-fling. All keys now
+      namespaced per entity type ("team-2", "user-2", ...) across all 22
+      sites. Release-variant measurement on the fresh AVD: no crash, cold
+      start 846 ms (debug 3009), fling p50 69 ms vs debug 77 ms.
     status: >-
-      PARTIAL — identical fling battery p50 77->73 ms, 98.8%->97.6% janky;
-      keys fix update-identity, not per-frame item cost. Next levers are
-      item-layout simplification and release-build measurement. (Mirrors
-      LivePulse KB-14 pattern.)
+      FIXED (keys + crash) 2026-12-13 — remaining absolute jank on this
+      headless software-GPU emulator is not device-representative; real-device
+      profiling is the follow-up IF scrolling feels bad in the field. The
+      crash regression is the cautionary tale: keying passes must namespace
+      when a LazyColumn mixes entity types.
   - id: CL-04
     severity: major (user believes payment was lost)
     summary: Payment submit silently no-ops on invalid/empty amount

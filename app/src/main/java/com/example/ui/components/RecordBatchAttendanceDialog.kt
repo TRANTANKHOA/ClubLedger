@@ -250,7 +250,7 @@ fun RecordBatchAttendanceDialog(
                         }
                     }
 
-                    items(teamMembers, key = { it.id }) { member ->
+                    items(teamMembers, key = { "user-${it.id}" }) { member ->
                         val isChecked = selectedUserIds.contains(member.id)
                         Surface(
                             shape = RoundedCornerShape(12.dp),

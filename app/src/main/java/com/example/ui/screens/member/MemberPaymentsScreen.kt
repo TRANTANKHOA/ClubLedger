@@ -198,7 +198,7 @@ fun MemberPaymentsScreen(
                         }
                     }
                 } else {
-                    items(payments, key = { it.id }) { payment ->
+                    items(payments, key = { "payment-${it.id}" }) { payment ->
                         val existingDispute = userDisputes.firstOrNull { it.referenceType == "PAYMENT" && it.referenceId == payment.id }
                         PaymentItemCard(
                             payment = payment,
@@ -220,7 +220,7 @@ fun MemberPaymentsScreen(
                         }
                     }
                 } else {
-                    items(ledgerEntries, key = { it.id }) { entry ->
+                    items(ledgerEntries, key = { "ledger-${it.id}" }) { entry ->
                         LedgerEntryCard(entry = entry)
                     }
                 }
@@ -266,7 +266,7 @@ fun MemberPaymentsScreen(
                         }
                     }
                 } else {
-                    items(userDisputes, key = { it.id }) { dispute ->
+                    items(userDisputes, key = { "dispute-${it.id}" }) { dispute ->
                         MemberDisputeCard(dispute = dispute)
                     }
                 }

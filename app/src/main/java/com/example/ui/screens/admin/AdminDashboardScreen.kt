@@ -286,7 +286,7 @@ fun AdminDashboardScreen(
             }
         }
 
-        items(teamStats, key = { it.team.id }) { stat ->
+        items(teamStats, key = { "team-${it.team.id}" }) { stat ->
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = SurfaceCard),
@@ -380,7 +380,7 @@ fun AdminDashboardScreen(
             }
         }
 
-        items(memberSummaries, key = { it.user.id }) { member ->
+        items(memberSummaries, key = { "user-${it.user.id}" }) { member ->
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = SurfaceCard),

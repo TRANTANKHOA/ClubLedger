@@ -224,7 +224,7 @@ fun AdminApprovalsScreen(
                         }
                     }
 
-                    items(pendingAttendances, key = { it.id }) { att ->
+                    items(pendingAttendances, key = { "attendance-${it.id}" }) { att ->
                         val member = usersMap[att.userId]
                         val team = teamsMap[att.teamId]
                         val sdf = SimpleDateFormat("EEE, MMM dd, yyyy", Locale.US)
@@ -355,7 +355,7 @@ fun AdminApprovalsScreen(
                         )
                     }
 
-                    items(pendingPayments, key = { it.id }) { payment ->
+                    items(pendingPayments, key = { "payment-${it.id}" }) { payment ->
                         val member = usersMap[payment.userId]
                         val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.US)
 
@@ -489,7 +489,7 @@ fun AdminApprovalsScreen(
                         }
                     }
 
-                    items(pendingJoinRequests, key = { it.id }) { req ->
+                    items(pendingJoinRequests, key = { "join-${it.id}" }) { req ->
                         val targetTeam = teamsMap[req.teamId]
                         val sdf = SimpleDateFormat("EEE, MMM dd, yyyy • HH:mm", Locale.US)
 
@@ -644,7 +644,7 @@ fun AdminApprovalsScreen(
                         )
                     }
 
-                    items(openDisputes, key = { it.id }) { dispute ->
+                    items(openDisputes, key = { "dispute-${it.id}" }) { dispute ->
                         val member = usersMap[dispute.userId]
                         val sdf = SimpleDateFormat("MMM dd, yyyy • HH:mm", Locale.US)
 

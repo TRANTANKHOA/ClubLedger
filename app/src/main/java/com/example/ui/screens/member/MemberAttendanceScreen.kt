@@ -185,7 +185,7 @@ fun MemberAttendanceScreen(
                     }
                 }
             } else {
-                items(filteredAttendances, key = { it.id }) { attendance ->
+                items(filteredAttendances, key = { "attendance-${it.id}" }) { attendance ->
                     val existingDispute = userDisputes.firstOrNull { it.referenceType == "ATTENDANCE" && it.referenceId == attendance.id }
                     AttendanceItemCard(
                         attendance = attendance,
