@@ -350,7 +350,7 @@ fun MemberDashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "$approvedAttendanceCount Sessions",
+                            text = "$approvedAttendanceCount ${if (approvedAttendanceCount == 1) "Session" else "Sessions"}",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -381,7 +381,7 @@ fun MemberDashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "$pendingAttendanceCount Sessions",
+                            text = "$pendingAttendanceCount ${if (pendingAttendanceCount == 1) "Session" else "Sessions"}",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )

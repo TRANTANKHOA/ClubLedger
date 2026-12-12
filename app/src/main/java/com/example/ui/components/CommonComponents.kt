@@ -40,7 +40,8 @@ fun StatusChip(status: String, modifier: Modifier = Modifier) {
 
     val displayStatus = when (status) {
         "RESOLVED_CREDITED" -> "RESOLVED (CREDITED)"
-        "RESOLVED_EXPLAINED" -> "RESOLVED (SETTLED)"
+        "RESOLVED_EXPLAINED" -> "RESOLVED (EXPLAINED)"
+        "APPLIED_TO_LEDGER" -> "APPLIED TO BALANCE"
         else -> status
     }
 
@@ -262,7 +263,7 @@ fun UserRoleSwitcherHeader(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = if (currentUser?.role == "ADMIN") "ADMIN MODE" else "MEMBER VIEW",
+                        text = if (currentUser?.role == "ADMIN") "ADMIN" else "MEMBER",
                         color = if (currentUser?.role == "ADMIN") GoldAccent else PrimaryContainer,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,

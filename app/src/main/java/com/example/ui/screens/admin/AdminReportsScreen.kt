@@ -98,7 +98,7 @@ fun AdminReportsScreen(
                 StatKpiCard(
                     title = "Total Invoiced",
                     value = "$${String.format(Locale.US, "%.2f", totalBudgeted)}",
-                    subtitle = "${budgets.size} budget cycles",
+                    subtitle = "${budgets.size} budget cycle${if (budgets.size == 1) "" else "s"}",
                     icon = Icons.Default.ReceiptLong,
                     iconColor = SecondaryNavy,
                     modifier = Modifier.weight(1f)

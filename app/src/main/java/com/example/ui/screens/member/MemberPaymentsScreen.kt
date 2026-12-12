@@ -292,7 +292,7 @@ fun MemberPaymentsScreen(
             initialReferenceType = "PAYMENT",
             initialReferenceId = payment.id,
             initialTitle = "Dispute on Payment of $${String.format(Locale.US, "%.2f", payment.amount)} (${sdf.format(Date(payment.paymentDate))})",
-            initialRequestedAmount = payment.amount,
+            initialRequestedAmount = 0.0, // deliberate: prefilling the full charge nudges maximal disputes
             contextSummaryText = "${payment.paymentMethod.replace("_", " ")} Payment of $${String.format(Locale.US, "%.2f", payment.amount)} - Status: ${payment.status}",
             onDismiss = { selectedPaymentForDispute = null },
             onSubmit = { category, refType, refId, title, desc, reqAmt ->

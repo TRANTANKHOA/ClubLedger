@@ -90,7 +90,7 @@ fun MemberInvoicesScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Calculated from ${allocations.sumOf { it.approvedSessionsCount }} total approved sessions across ${allocations.size} invoice cycles.",
+                        text = "Calculated from ${allocations.sumOf { it.approvedSessionsCount }} total approved session${if (allocations.sumOf { it.approvedSessionsCount } == 1) "" else "s"} across ${allocations.size} invoice cycle${if (allocations.size == 1) "" else "s"}.",
                         color = TextOnDark,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -399,7 +399,7 @@ fun MemberInvoicesScreen(
             initialReferenceType = "INVOICE_ALLOCATION",
             initialReferenceId = alloc.id,
             initialTitle = "Dispute on Invoice #${invoice?.invoiceNumber ?: "INV-${alloc.invoiceId}"}",
-            initialRequestedAmount = alloc.allocatedAmount,
+            initialRequestedAmount = 0.0, // deliberate: prefilling the full charge nudges maximal disputes
             contextSummaryText = "Invoice: ${invoice?.title ?: "Budget"} ($${String.format(Locale.US, "%.2f", alloc.allocatedAmount)} for ${alloc.approvedSessionsCount} sessions)",
             onDismiss = { selectedAllocationForDispute = null },
             onSubmit = { category, refType, refId, title, desc, reqAmt ->
