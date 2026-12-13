@@ -1,19 +1,29 @@
+/* Plus Jakarta Sans — self-hosted statics (same files the app bundles;
+   license at fonts/OFL.txt). */
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/PlusJakartaSans-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/PlusJakartaSans-Medium.ttf') format('truetype'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/PlusJakartaSans-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/PlusJakartaSans-Bold.ttf') format('truetype'); }
+
+/* Tokens mirror the app's Color.kt (ui/theme) — keep both in step.
+   --primary=PrimaryGreen, --navy=InkNavy, --emerald/-bg=Success pair,
+   --rose/-bg=Error pair, --purple/-bg=Info pair (name is historical). */
 :root {
-  --primary: #00897B;
-  --primary-dark: #00695C;
+  --primary: #00695C;
+  --primary-dark: #004D40;
   --primary-light: #E0F2F1;
-  --primary-container: #CCFBF1;
-  --navy: #1E3A8A;
+  --primary-container: #E0F2F1;
+  --navy: #0A2540;
   --navy-dark: #0F172A;
-  --navy-light: #3B82F6;
+  --navy-light: #1D4ED8;
   --amber: #D97706;
   --amber-bg: #FEF3C7;
-  --emerald: #059669;
-  --emerald-bg: #ECFDF5;
-  --rose: #E11D48;
-  --rose-bg: #FFE4E6;
-  --purple: #7C3AED;
-  --purple-bg: #EDE9FE;
+  --emerald: #15803D;
+  --emerald-bg: #DCFCE7;
+  --rose: #B91C1C;
+  --rose-bg: #FEE2E2;
+  --purple: #1D4ED8;
+  --purple-bg: #DBEAFE;
   --bg: #F8FAFC;
   --card-bg: #FFFFFF;
   --sidebar-bg: #0F172A;
@@ -38,7 +48,10 @@
 
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Ledger paper: alpha-baked fibers + chain lines, tiled at 256px (@3x tile). */
   background-color: var(--bg);
+  background-image: url('tex_ledger.png');
+  background-size: 256px 256px;
   color: var(--text-main);
   line-height: 1.65;
   display: flex;
@@ -90,15 +103,9 @@ aside {
 .brand-icon {
   width: 40px;
   height: 40px;
-  background: linear-gradient(135deg, var(--primary), var(--navy-light));
+  object-fit: contain;
   border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 20px;
-  font-weight: 800;
-  box-shadow: 0 4px 10px rgba(0, 137, 123, 0.3);
+  box-shadow: 0 4px 10px rgba(0, 105, 92, 0.25);
 }
 
 .brand-title {
@@ -400,7 +407,7 @@ main {
   padding: 22px;
   margin: 20px 0;
   border-left: 4px solid var(--primary);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .formula-title {
@@ -461,7 +468,7 @@ tbody tr:hover {
 }
 
 .code-tag {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8rem;
   background: #E2E8F0;
   color: var(--navy-dark);

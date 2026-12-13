@@ -5,10 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Backend Portability & Cloud Independence - ClubLedger Docs</title>
   <meta name="description" content="ClubLedger's pluggable cloud sync architecture: the CloudSyncAdapter contract over Firebase today, with Supabase, AWS AppSync, or self-hosted Ktor adapters specified — plus KMP-ready treasury math and clubledger:// share deep links." />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <meta name="theme-color" content="#F8FAFC">
   <style>
     /* Page-local styles for the interactive adapter explorer (kept out of the shared stylesheet) */
     .adapter-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -31,7 +30,7 @@
     }
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
     .code-panel { background: #0F172A; border-radius: var(--radius-sm); padding: 18px 20px; color: #F8FAFC; }
-    .code-panel pre { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.6; overflow-x: auto; }
+    .code-panel pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; line-height: 1.6; overflow-x: auto; }
     .code-panel .kw { color: #F472B6; } .code-panel .ty { color: #38BDF8; }
     .code-panel .fn { color: #60A5FA; } .code-panel .st { color: #A7F3D0; }
     .code-panel .cm { color: #64748B; }
@@ -44,7 +43,7 @@
 
   <aside id="sidebar">
     <div class="brand-section">
-      <div class="brand-icon">CL</div>
+      <img class="brand-icon" src="ic_club_icon.png" alt="ClubLedger logo">
       <div>
         <div class="brand-title">ClubLedger Docs</div>
         <div class="brand-sub"><a href="index.html" style="color:inherit;text-decoration:none;">Platform v2.4.0 • Enterprise</a></div>
@@ -166,7 +165,7 @@
           <!-- Right: code panel -->
           <div class="code-panel" style="display:flex; flex-direction:column;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:8px; margin-bottom:12px;">
-              <span id="adapterFilename" style="font-family:'JetBrains Mono',monospace; font-size:0.76rem; color:#94A3B8;">FirestoreSyncManager.kt</span>
+              <span id="adapterFilename" style="font-family:ui-monospace, SFMono-Regular, Menlo,Consolas, monospace; font-size:0.76rem; color:#94A3B8;">FirestoreSyncManager.kt</span>
               <span id="adapterLangTag" style="font-size:0.68rem; font-weight:700; color:#38BDF8;">SHIPPED ADAPTER</span>
             </div>
             <pre id="adapterCode"><span class="cm">// data/remote/FirestoreSyncManager.kt — the default CloudSyncAdapter</span>

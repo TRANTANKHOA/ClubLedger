@@ -5,10 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Distributed Defense & Cloud Security - ClubLedger Docs</title>
   <meta name="description" content="ClubLedger 5-layer distributed defense: anti-DDoS, device attestation (Firebase App Check with reCAPTCHA), Sybil & invite-code rate limiting, zero-trust cloud ACLs, and financial denial-of-wallet mitigation." />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <meta name="theme-color" content="#F8FAFC">
 </head>
 <body>
 
@@ -16,7 +15,7 @@
 
   <aside id="sidebar">
     <div class="brand-section">
-      <div class="brand-icon">CL</div>
+      <img class="brand-icon" src="ic_club_icon.png" alt="ClubLedger logo">
       <div>
         <div class="brand-title">ClubLedger Docs</div>
         <div class="brand-sub"><a href="index.html" style="color:inherit;text-decoration:none;">Platform v2.4.0 • Enterprise</a></div>
@@ -183,7 +182,7 @@
           <p style="margin-top: 6px;">
             Once installed, App Check attaches an attestation token to Firebase requests, and App-Check-enabled Firestore rules reject traffic that cannot pass the provider's verification — scripted clients, repackaged APKs, and raw API calls never carrying a valid token.
           </p>
-          <div style="background: #0F172A; border-radius: var(--radius-sm); padding: 12px 16px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: #E2E8F0; margin-top: 10px;">
+          <div style="background: #0F172A; border-radius: var(--radius-sm); padding: 12px 16px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; color: #E2E8F0; margin-top: 10px;">
             <span style="color: #94A3B8;">// SecurityDefenseHelper.kt: install App Check (reCAPTCHA provider)</span><br>
             <span style="color: #38BDF8;">fun</span> initDeviceAttestation(context: Context) {<br>
             &nbsp;&nbsp;<span style="color: #F472B6;">if</span> (FirebaseApp.getApps(context).isNotEmpty()) {<br>
@@ -344,10 +343,10 @@
         <!-- Client Android Defense Code -->
         <div style="background: #0F172A; border-radius: var(--radius-sm); padding: 18px; color: #F8FAFC;">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 12px;">
-            <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: #38BDF8;">SecurityDefenseHelper.kt</span>
+            <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; color: #38BDF8;">SecurityDefenseHelper.kt</span>
             <span style="font-size: 0.68rem; color: #94A3B8; font-weight: 700; text-transform: uppercase;">Android Client</span>
           </div>
-          <pre style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; line-height: 1.55; color: #E2E8F0; overflow-x: auto;"><code>// 1. Sliding Window Rate Limiter
+          <pre style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; line-height: 1.55; color: #E2E8F0; overflow-x: auto;"><code>// 1. Sliding Window Rate Limiter
 fun checkRateLimit(
     actionKey: String = "join_team_code",
     maxRequests: Int = 10,
@@ -377,10 +376,10 @@ fun createIdempotentPaymentKey(
         <!-- Firestore Rules Enforcement Code -->
         <div style="background: #0F172A; border-radius: var(--radius-sm); padding: 18px; color: #F8FAFC;">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 12px;">
-            <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: #F59E0B;">firestore.rules</span>
+            <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; color: #F59E0B;">firestore.rules</span>
             <span style="font-size: 0.68rem; color: #94A3B8; font-weight: 700; text-transform: uppercase;">Cloud Database ACL</span>
           </div>
-          <pre style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; line-height: 1.55; color: #E2E8F0; overflow-x: auto;"><code>rules_version = '2';
+          <pre style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; line-height: 1.55; color: #E2E8F0; overflow-x: auto;"><code>rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /clubs/{clubId} {
