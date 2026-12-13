@@ -1,0 +1,86 @@
+# =============================================================================
+# ClubLedger E2E — Batch 4 — Verification Hunt on the Fixed Build (2026-12-13)
+# =============================================================================
+# Adversarial re-pass after all P1 fix waves: regression sweep of fixed flows
+# plus next-tier hunts (double-submit, IME coverage, rotation, dialog state
+# loss, prefill defaults). Shared context in tests/common.yml.
+
+version: 1
+suite: clubledger-e2e-batch-04
+
+tests:
+  - id: VER-1
+    title: Regression sweep of fixed flows
+    area: regression
+    steps:
+      - Fresh AVD boot, current debug build, demo seed
+      - Open the profile dropdown; open Submit Payment; empty-submit
+    expected:
+      - Dropdown opens first-tap; empty submit shows the amount error
+    result: >-
+      PASS (2026-12-13) — SWITCH USER dropdown count 1; "Enter an amount
+      greater than $0.00" shown; RaiseDisputeDialog code-verified guard
+      (enabled = title.isNotBlank() && description.isNotBlank()).
+  - id: VER-2
+    title: Rapid double-tap on Submit Record creates exactly one payment
+    area: resilience
+    steps:
+      - Type 25 in the amount field, close IME, fire two taps ~10 ms apart on Submit Record
+      - Count amount=25 rows in Room (pull db + wal + shm)
+    expected:
+      - Exactly one row
+    result: >-
+      FAIL first run (2026-12-13): TWO rows, timestamps 13 ms apart — and
+      each submit stamps its own currentTimeMillis so the cloud idempotency
+      key differs too (duplicates would propagate). FIXED same day (CL-09):
+      submitted-flag guard + enabled = !submitted on SubmitPaymentDialog,
+      SubmitAttendanceDialog, and RaiseDisputeDialog. Re-run with amount 40:
+      exactly ONE row.
+    bug_ref: CL-09
+  - id: VER-3
+    title: Submit row reachable while the soft keyboard is open
+    area: ergonomics
+    steps:
+      - Focus the amount field, type, keep IME shown, read Submit Record bounds
+    expected:
+      - The confirm row sits above the keyboard and tapping it submits
+    result: >-
+      FAIL first run (2026-12-13): with IME up the row sat at y 1818-1860
+      UNDER the keyboard — two taps aimed at Submit typed "66" into the field
+      instead. Column-level imePadding did not help (confirm row lives
+      outside the text slot). FIXED (CL-10): dialog-level Modifier.imePadding()
+      + DialogProperties(decorFitsSystemWindows = false) lifts the whole
+      dialog — row moved to y 1486-1529 and a tap submitted cleanly (one
+      30.00 row). Evidence 29/31-ime-*.png.
+    bug_ref: CL-10
+  - id: VER-4
+    title: Settled member sees no arbitrary suggested payment amount
+    area: copy-honesty
+    steps:
+      - Read both SubmitPaymentDialog call sites
+    expected:
+      - Blank amount when balance is settled (the dashboard quick dialog policy)
+    result: >-
+      FAIL first read (2026-12-13): MemberPaymentsScreen passed 50.0 for
+      settled members (arbitrary default nudging a $50 payment) while the
+      dashboard quick dialog passed 0.0. FIXED (CL-08): unified to 0.0.
+  - id: VER-5
+    title: Landscape rotation renders without breakage
+    area: adaptivity
+    steps:
+      - Lock rotation, set user_rotation 1, capture dashboard
+    expected:
+      - Header, cards, nav render sanely in landscape
+    result: PASS (2026-12-13) — 32-landscape-dashboard.png; no collisions in dump.
+  - id: VER-6
+    title: Typed dialog input survives dismiss and reopen
+    area: loss-aversion
+    steps:
+      - Type a reference note, BACK twice (IME then dialog), reopen the dialog
+    expected:
+      - Ideally the draft persists; at minimum this is a known gap
+    result: >-
+      FAIL (documented, not fixed): ZELREF99 gone after reopen — dialog state
+      is remember{} scoped. CL-11 (P3) open: draft persistence or a
+      discard-confirmation for non-trivial input.
+    bug_ref: CL-11

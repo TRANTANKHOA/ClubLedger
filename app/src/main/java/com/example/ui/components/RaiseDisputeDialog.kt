@@ -39,6 +39,8 @@ fun RaiseDisputeDialog(
     }
 
     var categoryDropdownExpanded by remember { mutableStateOf(false) }
+    // Double-submit guard — see SubmitPaymentDialog (CL-09).
+    var submitted by remember { mutableStateOf(false) }
 
     val categories = listOf(
         "INVOICE_OVERCHARGE" to "Invoice / Session Overcharge",
@@ -175,6 +177,8 @@ fun RaiseDisputeDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    if (submitted) return@Button
+                    submitted = true
                     val reqAmt = requestedAmountText.toDoubleOrNull() ?: 0.0
                     onSubmit(
                         category,
@@ -186,7 +190,7 @@ fun RaiseDisputeDialog(
                     )
                     onDismiss()
                 },
-                enabled = title.isNotBlank() && description.isNotBlank(),
+                enabled = !submitted && title.isNotBlank() && description.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                 modifier = Modifier.testTag("submit_dispute_confirm_btn")
             ) {

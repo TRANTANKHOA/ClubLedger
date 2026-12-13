@@ -357,7 +357,8 @@ specs:
       status: verified
       priority: p1
       bug_ref: CL-03
-      verified_scope: "2026-12-13 fresh-AVD fling battery — no crash post key-namespacing; debug p50 77 ms, release 69 ms, release cold start 846 ms; emulator absolutes software-GPU-inflated"
+      verified_scope: |
+        2026-12-13 fresh-AVD fling battery — no crash post key-namespacing; debug p50 77 ms, release 69 ms, release cold start 846 ms; emulator absolutes software-GPU-inflated
     given: An admin or captain screen listing many members or records
     when: The user flings the list while data settles or updates
     then:
@@ -373,7 +374,8 @@ specs:
       status: verified
       priority: p1
       bug_ref: CL-02
-      verified_scope: "emulator dark walk 2026-12-13 — member + admin screens, KPI glitch gone, day-mode regression clean"
+      verified_scope: |
+        emulator dark walk 2026-12-13 — member + admin screens, KPI glitch gone, day-mode regression clean
     given: The device is in system dark mode
     when: Any screen renders
     then:
@@ -435,7 +437,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: "emulator probes + real app flow, 2026-12-09"
+      verified_scope: emulator probes + real app flow, 2026-12-09
     given: |
       A cloud channel clubs/{clubId} founded with an ownerUid and a join code,
       and a signed-in user who wants to join it
@@ -452,3 +454,32 @@ specs:
       - tests/batch-03-rules-membership.yml#JOIN-5
       - tests/batch-03-rules-membership.yml#APP-1
       - tests/batch-03-rules-membership.yml#APP-2
+  - id: SPEC-026
+    title: Dialog submits are single-shot
+    type: constraint
+    aspect: payments
+    attributes:
+      status: verified
+      priority: p1
+      bug_ref: CL-09
+    parent: SPEC-006
+    given: A member dialog with a valid form (payment, attendance, or dispute)
+    when: Two rapid taps land on the confirm button before the dialog recomposes away
+    then:
+      - Exactly one record is created locally and in the cloud
+    tests:
+      - tests/batch-04-verification-hunt.yml#VER-2
+  - id: SPEC-027
+    title: Dialog confirm rows stay reachable above the keyboard
+    type: quality
+    aspect: ergonomics
+    attributes:
+      status: verified
+      priority: p1
+      bug_ref: CL-10
+    given: A submission dialog with the soft keyboard open over a focused text field
+    when: The member taps the confirm button while still typing
+    then:
+      - The confirm row sits above the keyboard and the tap submits — never types into the field
+    tests:
+      - tests/batch-04-verification-hunt.yml#VER-3

@@ -168,6 +168,50 @@ known_bugs:
     status: >-
       FIXED 2026-12-09 (verified — SEC-F re-run PERMISSION_DENIED; BASE-1
       authenticated reads unaffected). Evidence tests/batch-02-rules-integrity.yml
+  - id: CL-08
+    severity: minor (nudges a $50 payment nobody asked for)
+    summary: Payments-screen dialog prefills $50.00 for settled members
+    detail: >-
+      VER-4 (2026-12-13): MemberPaymentsScreen passed
+      'if (balance < 0) -balance else 50.0' while the dashboard quick dialog
+      passed 0.0 — the arbitrary 50.0 default suggested a payment from nowhere
+      (psychology lens — defaults are suggestions).
+    fix: unified to 0.0 (blank when settled). 2026-12-13.
+    status: FIXED 2026-12-13 (code-verified both call sites now identical policy).
+  - id: CL-09
+    severity: major (duplicate money records from one double-tap)
+    summary: Rapid double-tap on dialog submit creates duplicate payment rows
+    detail: >-
+      VER-2 (2026-12-13): two taps ~10 ms apart produced TWO Room rows
+      (timestamps 13 ms apart); each submit stamps its own
+      currentTimeMillis, so cloud idempotency keys differ and duplicates
+      would propagate to the channel.
+    fix: submitted-flag guard + enabled = !submitted on SubmitPaymentDialog, SubmitAttendanceDialog, RaiseDisputeDialog. 2026-12-13.
+    status: >-
+      FIXED 2026-12-13 (verified — double-tap with amount 40 created exactly
+      one row; was two with amount 25).
+  - id: CL-10
+    severity: major (submit unreachable while typing)
+    summary: Soft keyboard covers the payment dialog confirm row
+    detail: >-
+      VER-3 (2026-12-13): with the IME open the confirm row sat at
+      y 1818-1860 under the keyboard — taps aimed at Submit typed digits into
+      the focused field. Column-level imePadding does not help: the confirm
+      row lives outside the text slot of AlertDialog.
+    fix: dialog-level Modifier.imePadding() + DialogProperties(decorFitsSystemWindows = false). 2026-12-13.
+    status: >-
+      FIXED 2026-12-13 (verified — row lifted to y 1486-1529 with IME up; tap
+      submitted cleanly; evidence 29/31-ime-*.png). Pattern applies to other
+      text-bearing dialogs if they surface the same issue.
+  - id: CL-11
+    severity: minor (typed input lost on dismiss)
+    summary: Dialog drafts do not survive back-and-reopen
+    detail: >-
+      VER-6 (2026-12-13): a typed transaction reference was gone after
+      BACK-dismissing and reopening — dialog state is remember{} scoped.
+      Loss-aversion finding.
+    fix: none yet — draft persistence (or a discard confirmation for non-trivial input) needed.
+    status: OPEN (P3) 2026-12-13 — documented, low frequency.
 # =============================================================================
 # Hard-won automation lessons (this session's additions; LivePulse's list at
 # ~/plutusoft/livepoll/tests/common.yml automation_notes still applies where
