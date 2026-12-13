@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.Attendance
+import com.example.ui.theme.ledgerBackground
 import com.example.data.entity.Dispute
 import com.example.data.entity.Team
 import com.example.data.entity.User
@@ -72,7 +73,7 @@ fun MemberAttendanceScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(SurfaceLight),
+                .ledgerBackground(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -403,6 +404,8 @@ fun SubmitAttendanceDialog(
     var selectedSessionType by remember { mutableStateOf("TRAINING") }
     var notes by remember { mutableStateOf("") }
     var dayOffset by remember { mutableStateOf(0) } // 0 = today, -1 = yesterday, etc.
+    // Double-submit guard — see SubmitPaymentDialog (CL-09).
+    var submitted by remember { mutableStateOf(false) }
 
     val sessionTypes = SessionTypes.ALL
 
@@ -517,10 +520,13 @@ fun SubmitAttendanceDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    if (submitted) return@Button
+                    submitted = true
                     val cal = Calendar.getInstance()
                     cal.add(Calendar.DAY_OF_YEAR, dayOffset)
                     onSubmit(selectedTeamId, cal.timeInMillis, selectedSessionType, notes)
                 },
+                enabled = !submitted,
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                 modifier = Modifier.testTag("submit_attendance_confirm_btn")
             ) {

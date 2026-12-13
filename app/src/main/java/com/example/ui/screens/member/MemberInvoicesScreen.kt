@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.*
+import com.example.ui.theme.ledgerBackground
 import com.example.ui.components.CostCalculationDialog
 import com.example.ui.components.RaiseDisputeDialog
 import com.example.ui.components.StatusChip
@@ -50,7 +51,7 @@ fun MemberInvoicesScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(SurfaceLight),
+            .ledgerBackground(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

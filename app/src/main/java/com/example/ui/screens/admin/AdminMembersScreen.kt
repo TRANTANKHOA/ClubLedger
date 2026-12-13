@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.entity.Attendance
+import com.example.ui.theme.ledgerBackground
 import com.example.data.entity.BalanceLedger
 import com.example.data.entity.Payment
 import com.example.data.entity.Team
@@ -117,7 +118,7 @@ fun AdminMembersScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(SurfaceLight),
+                .ledgerBackground(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

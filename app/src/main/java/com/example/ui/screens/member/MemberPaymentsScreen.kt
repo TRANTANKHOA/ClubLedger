@@ -2,6 +2,7 @@ package com.example.ui.screens.member
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.entity.BalanceLedger
+import com.example.ui.theme.ledgerBackground
 import com.example.data.entity.Dispute
 import com.example.data.entity.Payment
 import com.example.data.entity.User
@@ -69,7 +71,7 @@ fun MemberPaymentsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(SurfaceLight),
+                .ledgerBackground(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -276,7 +278,7 @@ fun MemberPaymentsScreen(
 
     if (showSubmitPaymentDialog) {
         SubmitPaymentDialog(
-            suggestedAmount = if (currentBalance < 0) -currentBalance else 50.0,
+            suggestedAmount = if (currentBalance < 0) -currentBalance else 0.0,
             onDismiss = { showSubmitPaymentDialog = false },
             onSubmit = { amount, dateMillis, method, refNote, receiptNote ->
                 viewModel.submitPayment(amount, dateMillis, method, refNote, receiptNote)
@@ -634,6 +636,9 @@ fun SubmitPaymentDialog(
 ) {
     var amountText by remember { mutableStateOf(if (suggestedAmount > 0) String.format(Locale.US, "%.2f", suggestedAmount) else "") }
     var amountError by remember { mutableStateOf(false) }
+    // Double-submit guard: a rapid second tap lands before the dialog is
+    // recomposed away — without this flag it duplicates the record (CL-09).
+    var submitted by remember { mutableStateOf(false) }
     var selectedMethod by remember { mutableStateOf("BANK_TRANSFER") }
     var referenceNote by remember { mutableStateOf("") }
     var receiptNote by remember { mutableStateOf("") }
@@ -648,6 +653,10 @@ fun SubmitPaymentDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        // Lift the WHOLE dialog (confirm row included — it lives outside the
+        // text slot) above the soft keyboard (CL-10).
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Payment, contentDescription = null, tint = PrimaryGreen)
@@ -726,12 +735,14 @@ fun SubmitPaymentDialog(
             Button(
                 onClick = {
                     val amount = amountText.toDoubleOrNull() ?: 0.0
-                    if (amount > 0) {
+                    if (amount > 0 && !submitted) {
+                        submitted = true
                         onSubmit(amount, System.currentTimeMillis(), selectedMethod, referenceNote, receiptNote)
-                    } else {
+                    } else if (amount <= 0) {
                         amountError = true
                     }
                 },
+                enabled = !submitted,
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                 modifier = Modifier.testTag("submit_payment_confirm_btn")
             ) {

@@ -82,7 +82,10 @@ val SurfaceCardLight = Color(0xFFFFFFFF)
 val SurfaceBorderLight = Color(0xFFE2E8F0)
 val TextPrimaryLight = Color(0xFF0F172A)
 val TextSecondaryLight = Color(0xFF64748B)
-val TextMutedLight = Color(0xFF94A3B8)
+// WCAG: slate-400 (the old muted) is 2.45:1 on the light surface — nothing
+// between slate-400 and slate-500 clears 4.5:1, so muted renders at the
+// secondary value; visual hierarchy comes from size/weight at call sites.
+val TextMutedLight = Color(0xFF64748B)
 val SurfaceLight get() = if (isDark.value) SurfaceDark else SurfaceLightLight
 val SurfaceCard get() = if (isDark.value) SurfaceCardDark else SurfaceCardLight
 val SurfaceBorder get() = if (isDark.value) SurfaceBorderDark else SurfaceBorderLight

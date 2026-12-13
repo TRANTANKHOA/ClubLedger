@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Generate the ClubLedger ledger-paper texture tiles.
+
+Light theme gets dark slate grain; dark theme gets warm-light grain. The tile
+is alpha-baked (transparent PNG) so it composites over any surface color:
+short directional fibers (banknote feel) + faint vertical chain lines
+(laid-ledger paper signature), both torus-wrapped for seamlessness.
+
+768px @3x (renders at 256 CSS px / 256dp), max alpha ~7% — the zero-cost
+static-tile mechanism (single paint, no layers/filters).
+
+Outputs: app/src/main/res/drawable-nodpi/tex_ledger{,_light}.png
+         docs/tex_ledger.png (dark-pigment, for the light docs pages)
+Re-run after editing constants.
+"""
+import random
+import struct
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+N = 768          # tile size @3x
+S = 3            # css-size multiplier (768/256)
+SEED_DARK = 4    # light-theme grain (dark pigment)
+SEED_LIGHT = 11  # dark-theme grain (light pigment)
+
+FIBERS = (N * N) // 2600   # fiber count
+FIBER_LEN = (N // 52, N // 18)
+FIBER_W = 1.4 * S
+FIBER_MAX_A = 22
+CHAIN_EVERY = 42 * S // 3  # chain-line spacing ~42 css px
+CHAIN_A = 7
+PIT = (N * N) // 5200      # sparse micro-pits
+PIT_A = 14
+
+
+def render(pigment, seed):
+    rnd = random.Random(seed)
+    px = bytearray(N * N)  # alpha map
+
+    def plot(x, y, a):
+        if 0 <= x < N and 0 <= y < N:
+            i = y * N + x
+            v = int(a)
+            if v > px[i]:
+                px[i] = v
+
+    # Fibers: short strokes at a shallow angle, torus-wrapped.
+    for _ in range(FIBERS):
+        x0 = rnd.uniform(0, N)
+        y0 = rnd.uniform(0, N)
+        L = rnd.uniform(*FIBER_LEN)
+        ang = rnd.uniform(-0.35, 0.35) + 0.12  # mostly-horizontal drift
+        ca, sa = __import__("math").cos(ang), __import__("math").sin(ang)
+        a = (rnd.random() ** 2.2) * FIBER_MAX_A  # triangular falloff
+        steps = int(L)
+        for s in range(steps):
+            t = s / max(steps - 1, 1)
+            fade = a * (1 - abs(2 * t - 1))  # taper at both ends
+            x = (x0 + ca * (t - 0.5) * L) % N
+            y = (y0 + sa * (t - 0.5) * L) % N
+            for o in (-1, 0, 1):  # ~1.4px soft width via 3 taps
+                plot(int(x) % N, int(y + o * FIBER_W / 2) % N, fade if o == 0 else fade * 0.4)
+
+    # Chain lines: faint vertical rules every CHAIN_EVERY px (laid paper).
+    for cx in range(0, N, CHAIN_EVERY):
+        wobble = rnd.uniform(0, 2.0) * S
+        for y in range(N):
+            x = int(cx + wobble * __import__("math").sin(y / N * 2 * 3.14159 * 2))
+            for dx in (-1, 0, 1):
+                plot((x + dx) % N, y, CHAIN_A if dx == 0 else CHAIN_A * 0.5)
+
+    # Sparse micro-pits for tooth.
+    for _ in range(PIT):
+        x, y = int(rnd.uniform(0, N)), int(rnd.uniform(0, N))
+        plot(x, y, PIT_A)
+
+    # Encode RGBA (pigment RGB, alpha map) with horizontal filter.
+    r, g, b = pigment
+    rows = []
+    for y in range(N):
+        row = bytearray()
+        prev = bytearray((0, 0, 0, 0))
+        for x in range(N):
+            cur = bytearray((r, g, b, px[y * N + x]))
+            f = bytearray((cur[i] - prev[i]) & 0xFF for i in range(4))
+            row += f
+            prev = cur
+        rows.append(bytes(row))
+    return rows
+
+
+def write_png(path, rows):
+    h, stride = len(rows), len(rows[0])
+
+    def chunk(tag, data):
+        c = tag + data
+        return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c))
+
+    png = (b"\x89PNG\r\n\x1a\n"
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", stride // 4, h, 8, 6, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(b"".join(b"\x00" + r for r in rows), 9))
+           + chunk(b"IEND", b""))
+    Path(path).write_bytes(png)
+
+
+def main():
+    nodpi = ROOT / "app/src/main/res/drawable-nodpi"
+    nodpi.mkdir(parents=True, exist_ok=True)
+    write_png(nodpi / "tex_ledger.png", render((0x0F, 0x17, 0x2A), SEED_DARK))
+    write_png(nodpi / "tex_ledger_light.png", render((0xE2, 0xE8, 0xF0), SEED_LIGHT))
+    # docs site is light-only: serve the dark-pigment tile
+    write_png(ROOT / "docs/tex_ledger.png", render((0x0F, 0x17, 0x2A), SEED_DARK))
+    print("tiles written")
+
+
+if __name__ == "__main__":
+    main()
