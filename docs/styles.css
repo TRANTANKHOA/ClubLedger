@@ -28,7 +28,7 @@
   --card-bg: #FFFFFF;
   --sidebar-bg: #0F172A;
   --sidebar-text: #94A3B8;
-  --sidebar-active: #38BDF8;
+  --sidebar-active: #4DB6AC;
   --text-main: #0F172A;
   --text-muted: #64748B;
   --border: #E2E8F0;
@@ -117,7 +117,7 @@ aside {
 
 .brand-sub {
   font-size: 0.72rem;
-  color: #38BDF8;
+  color: #4DB6AC;
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -159,8 +159,8 @@ aside {
 
 .nav-link.active {
   background: linear-gradient(90deg, rgba(0, 137, 123, 0.25), rgba(56, 189, 248, 0.15));
-  color: #38BDF8;
-  border-left: 3px solid #38BDF8;
+  color: #4DB6AC;
+  border-left: 3px solid #4DB6AC;
   padding-left: 9px;
 }
 
@@ -232,7 +232,7 @@ main {
   align-items: center;
   gap: 6px;
   background: rgba(56, 189, 248, 0.18);
-  color: #38BDF8;
+  color: #4DB6AC;
   border: 1px solid rgba(56, 189, 248, 0.3);
   padding: 4px 10px;
   border-radius: 20px;
@@ -411,7 +411,7 @@ main {
 }
 
 .formula-title {
-  color: #38BDF8;
+  color: #4DB6AC;
   font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;

@@ -184,7 +184,7 @@
           </p>
           <div style="background: #0F172A; border-radius: var(--radius-sm); padding: 12px 16px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; color: #E2E8F0; margin-top: 10px;">
             <span style="color: #94A3B8;">// SecurityDefenseHelper.kt: install App Check (reCAPTCHA provider)</span><br>
-            <span style="color: #38BDF8;">fun</span> initDeviceAttestation(context: Context) {<br>
+            <span style="color: #4DB6AC;">fun</span> initDeviceAttestation(context: Context) {<br>
             &nbsp;&nbsp;<span style="color: #F472B6;">if</span> (FirebaseApp.getApps(context).isNotEmpty()) {<br>
             &nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #F472B6;">val</span> siteKey = context.getString(R.string.firebase_appcheck_recaptcha_site_key)<br>
             &nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #F472B6;">if</span> (siteKey.isNotBlank())<br>
@@ -233,8 +233,9 @@
             Even if a malicious user inspects or modifies client bytecode, cloud databases reject unauthorized state mutations. ClubLedger enforces comprehensive <code>firestore.rules</code>:
           </p>
           <ul style="margin: 10px 0 10px 20px; font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;">
-            <li><strong>Strict Authentication:</strong> All club subcollections require authenticated sessions (<code>request.auth != null</code>).</li>
-            <li><strong>Immutable Append-Only Trees:</strong> Root clubs, user records, teams, budgets, and ledger items reject deletes (<code>allow delete: if false;</code>).</li>
+            <li><strong>Membership Registry Authz:</strong> Every club subcollection is gated by <code>clubs/{clubId}/members/{uid}</code> — a signed-in device must first vouch the club's join code to self-register, and cross-tenant reads or writes are denied even to authenticated strangers.</li>
+            <li><strong>Owner-Only Governance:</strong> Role escalation and club documents are writable only by the owner uid recorded when the club was founded; members cannot self-promote or rewrite club state.</li>
+            <li><strong>Immutable Append-Only Trees:</strong> Root clubs, user records, teams, budgets, and ledger items reject deletes (<code>allow delete: if false;</code>) — the client ships no delete path at all.</li>
             <li><strong>Schema Type Validation:</strong> Ensures numeric and string constraints (e.g., <code>amount is number</code>, <code>runningBalanceAfter is number</code>) are validated at the cloud firewall before entering storage.</li>
           </ul>
         </div>
@@ -343,7 +344,7 @@
         <!-- Client Android Defense Code -->
         <div style="background: #0F172A; border-radius: var(--radius-sm); padding: 18px; color: #F8FAFC;">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 12px;">
-            <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; color: #38BDF8;">SecurityDefenseHelper.kt</span>
+            <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; color: #4DB6AC;">SecurityDefenseHelper.kt</span>
             <span style="font-size: 0.68rem; color: #94A3B8; font-weight: 700; text-transform: uppercase;">Android Client</span>
           </div>
           <pre style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; line-height: 1.55; color: #E2E8F0; overflow-x: auto;"><code>// 1. Sliding Window Rate Limiter
