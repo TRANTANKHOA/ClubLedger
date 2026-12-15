@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.User
-import com.example.ui.theme.ledgerBackground
+import com.example.ui.theme.travertineBackground
 import com.example.ui.components.IssuePaymentRequestDialog
 import com.example.ui.components.RecordBatchAttendanceDialog
 import com.example.ui.components.StatKpiCard
@@ -58,7 +58,7 @@ fun AdminDashboardScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .ledgerBackground(),
+            .travertineBackground(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

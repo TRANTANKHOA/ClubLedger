@@ -17,22 +17,22 @@ import androidx.compose.ui.platform.LocalDensity
 import com.example.R
 
 /**
- * Brand canvas: surface background color with the ledger-paper texture
- * painted over it, matching docs/ exactly (tile tex_ledger, 768px = 256dp
- * at @3x, pigment flipped for dark theme — same recipe as LivePulse's
- * travertine canvas).
+ * Brand canvas: surface background color with the travertine stone texture
+ * painted over it, matching docs/ exactly (tile tex_travertine, 768px =
+ * 256dp at @3x, pigment flipped for dark theme — the same texture
+ * LivePulse uses).
  *
  * Cost: one flat-color fill plus one shader-tiled quad per screen — no
  * allocations after [remember], no per-frame work. Use anywhere a screen
  * paints its root background.
  */
-fun Modifier.ledgerBackground(): Modifier = composed {
+fun Modifier.travertineBackground(): Modifier = composed {
     val dark = isSystemInDarkTheme()
     val base = MaterialTheme.colorScheme.background
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val grainPaint = remember(dark, density) {
-        val resId = if (dark) R.drawable.tex_ledger_light else R.drawable.tex_ledger
+        val resId = if (dark) R.drawable.tex_travertine_light else R.drawable.tex_travertine
         val tile = android.graphics.BitmapFactory.decodeResource(context.resources, resId)
         val shader = BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
         // 768 bitmap px should cover 256dp: scale = (256dp in px) / 768.

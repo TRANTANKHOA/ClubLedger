@@ -23,7 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.entity.BalanceLedger
-import com.example.ui.theme.ledgerBackground
+import com.example.ui.theme.travertineBackground
 import com.example.data.entity.Dispute
 import com.example.data.entity.Payment
 import com.example.data.entity.User
@@ -71,7 +71,7 @@ fun MemberPaymentsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .ledgerBackground(),
+                .travertineBackground(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

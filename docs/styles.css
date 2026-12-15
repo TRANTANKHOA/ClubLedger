@@ -48,9 +48,10 @@
 
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  /* Ledger paper: alpha-baked fibers + chain lines, tiled at 256px (@3x tile). */
+  /* Travertine stone: alpha-baked hairline channels + pits, tiled at 256px
+     (@3x tile) — same texture family as LivePulse. */
   background-color: var(--bg);
-  background-image: url('tex_ledger.png');
+  background-image: url('tex_travertine.png');
   background-size: 256px 256px;
   color: var(--text-main);
   line-height: 1.65;

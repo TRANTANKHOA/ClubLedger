@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.Attendance
-import com.example.ui.theme.ledgerBackground
+import com.example.ui.theme.travertineBackground
 import com.example.data.entity.Dispute
 import com.example.data.entity.Team
 import com.example.data.entity.User
@@ -73,7 +73,7 @@ fun MemberAttendanceScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .ledgerBackground(),
+                .travertineBackground(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

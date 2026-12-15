@@ -35,6 +35,7 @@ PIT_A = 14
 
 
 def render(pigment, seed):
+    """Ledger paper (RETIRED pick 2026-12-16: user preferred travertine)."""
     rnd = random.Random(seed)
     px = bytearray(N * N)  # alpha map
 
@@ -104,14 +105,86 @@ def write_png(path, rows):
     Path(path).write_bytes(png)
 
 
+def render_travertine(pigment, seed):
+    """Travertine stone (ACTIVE pick since 2026-12-16 — same recipe as
+    LivePulse): hairline sine-wander vertical channels, pinpoint pits, and
+    integer-frequency sine banding so the tile wraps seamlessly. Alpha-baked,
+    max ~18/255."""
+    import math
+    rnd = random.Random(seed)
+    px = bytearray(N * N)
+
+    def plot(x, y, a):
+        i = (int(y) % N) * N + (int(x) % N)
+        v = int(a)
+        if v > px[i]:
+            px[i] = v
+
+    # Channels: N^2/380 hairline vertical strokes, sine wander with integer
+    # frequency k (period divides N -> seamless), stroke ~1.4 css px wide.
+    channels = (N * N) // 380
+    for _ in range(channels):
+        x0 = rnd.uniform(0, N)
+        y0 = rnd.uniform(0, N)
+        L = rnd.uniform(N / 16, N / 5)
+        k = rnd.randint(2, 5)                 # wander cycles over period N
+        phase = rnd.uniform(0, 2 * math.pi)
+        amp = rnd.uniform(2.5, 6.0) * S / 3   # ~2.5-6 css px
+        alpha = rnd.uniform(3, 9)
+        steps = int(L)
+        for s in range(steps):
+            t = s / max(steps - 1, 1)
+            y = y0 + (t - 0.5) * L
+            x = x0 + amp * math.sin(2 * math.pi * k * y / N + phase)
+            fade = alpha * (1 - abs(2 * t - 1)) * 0.6 + alpha * 0.4
+            w = 1.4 * S / 3
+            plot(x, y, fade)
+            plot(x + w / 2, y, fade * 0.45)
+            plot(x - w / 2, y, fade * 0.45)
+
+    # Pinpoint pits.
+    for _ in range((N * N) // 3600):
+        plot(rnd.uniform(0, N), rnd.uniform(0, N), rnd.uniform(8, 16))
+
+    # Integer-frequency sine banding (amps 1.6 / 1.1), clamped faint.
+    for y in range(N):
+        for x in range(N):
+            band = 1.6 * math.sin(2 * math.pi * 3 * y / N) + 1.1 * math.sin(2 * math.pi * 2 * x / N)
+            if band > 0:
+                i = y * N + x
+                v = int(band)
+                if v > px[i]:
+                    px[i] = v
+    # Clamp ceiling.
+    for i in range(N * N):
+        if px[i] > 18:
+            px[i] = 18
+
+    r, g, b = pigment
+    rows = []
+    for y in range(N):
+        row = bytearray()
+        prev = bytearray((0, 0, 0, 0))
+        for x in range(N):
+            cur = bytearray((r, g, b, px[y * N + x]))
+            row += bytearray((cur[i] - prev[i]) & 0xFF for i in range(4))
+            prev = cur
+        rows.append(bytes(row))
+    return rows
+
+
 def main():
     nodpi = ROOT / "app/src/main/res/drawable-nodpi"
     nodpi.mkdir(parents=True, exist_ok=True)
-    write_png(nodpi / "tex_ledger.png", render((0x0F, 0x17, 0x2A), SEED_DARK))
-    write_png(nodpi / "tex_ledger_light.png", render((0xE2, 0xE8, 0xF0), SEED_LIGHT))
+    write_png(nodpi / "tex_travertine.png", render_travertine((0x0F, 0x17, 0x2A), 42))
+    write_png(nodpi / "tex_travertine_light.png", render_travertine((0xE2, 0xE8, 0xF0), 7))
     # docs site is light-only: serve the dark-pigment tile
-    write_png(ROOT / "docs/tex_ledger.png", render((0x0F, 0x17, 0x2A), SEED_DARK))
-    print("tiles written")
+    write_png(ROOT / "docs/tex_travertine.png", render_travertine((0x0F, 0x17, 0x2A), 42))
+    # retire the ledger tiles everywhere they were installed
+    for old in [nodpi / "tex_ledger.png", nodpi / "tex_ledger_light.png", ROOT / "docs/tex_ledger.png"]:
+        if old.exists():
+            old.unlink()
+    print("travertine tiles written; ledger tiles removed")
 
 
 if __name__ == "__main__":

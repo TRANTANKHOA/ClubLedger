@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.*
-import com.example.ui.theme.ledgerBackground
+import com.example.ui.theme.travertineBackground
 import com.example.ui.components.StatusChip
 import com.example.ui.components.UserAvatar
 import com.example.ui.theme.*
@@ -78,7 +78,7 @@ fun AdminBudgetsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .ledgerBackground(),
+                .travertineBackground(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
