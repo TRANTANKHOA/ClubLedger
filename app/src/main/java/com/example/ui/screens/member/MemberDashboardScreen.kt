@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.theme.travertineBackground
+import com.example.ui.theme.paperBackground
 import com.example.data.entity.InvoiceAllocation
 import com.example.data.entity.User
 import com.example.ui.components.CostCalculationDialog
@@ -80,7 +80,7 @@ fun MemberDashboardScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .travertineBackground(),
+            .paperBackground(),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         // Hero Image Header

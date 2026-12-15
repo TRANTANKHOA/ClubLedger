@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.Attendance
-import com.example.ui.theme.travertineBackground
+import com.example.ui.theme.paperBackground
 import com.example.data.entity.Dispute
 import com.example.data.entity.Payment
 import com.example.data.entity.Team
@@ -60,7 +60,7 @@ fun AdminApprovalsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .travertineBackground()
+            .paperBackground()
     ) {
         // Header
         Column(modifier = Modifier.padding(16.dp)) {

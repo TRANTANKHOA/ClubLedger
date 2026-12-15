@@ -48,10 +48,10 @@
 
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  /* Travertine stone: alpha-baked hairline channels + pits, tiled at 256px
-     (@3x tile) — same texture family as LivePulse. */
+  /* Laid ledger paper: fine laid lines + soft chain bands + fiber mottle,
+     tiled at 256px (@3x tile, 2x supersampled render). */
   background-color: var(--bg);
-  background-image: url('tex_travertine.png');
+  background-image: url('tex_ledger.png');
   background-size: 256px 256px;
   color: var(--text-main);
   line-height: 1.65;

@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.AuditLog
-import com.example.ui.theme.travertineBackground
+import com.example.ui.theme.paperBackground
 import com.example.data.entity.User
 import com.example.ui.components.CsvViewerDialog
 import com.example.ui.components.StatKpiCard
@@ -73,7 +73,7 @@ fun AdminReportsScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .travertineBackground(),
+            .paperBackground(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
