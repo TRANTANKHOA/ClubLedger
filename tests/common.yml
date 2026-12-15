@@ -212,6 +212,112 @@ known_bugs:
       Loss-aversion finding.
     fix: none yet — draft persistence (or a discard confirmation for non-trivial input) needed.
     status: OPEN (P3) 2026-12-13 — documented, low frequency.
+  - id: CL-12
+    severity: critical (silent double-credit corrupts the running-balance chain)
+    summary: Review actions raced — two concurrent taps both passed the read-check-write status guard
+    detail: >-
+      INT-2 (2026-12-15): a rapid double-tap on "Approve & Credit" wrote TWO
+      PAYMENT_CREDIT rows for one payment in the same millisecond, both stamped
+      runningBalanceAfter=40.00 — the two coroutines each read status=PENDING
+      and balance=0 before either write landed. Sequential unit tests cannot
+      see this; only the live parallel race reproduces it. The naive
+      "if (status != PENDING) return" pre-check added earlier the same day was
+      insufficient for exactly this reason.
+    fix: >-
+      Compare-and-swap DAO updates — reviewPaymentFromPending /
+      reviewAttendanceFromPending / resolveDisputeFromOpen do
+      UPDATE ... WHERE id=:id AND status='PENDING' and return the row count;
+      only the 0-rows loser skips the ledger write. Plain update methods
+      deleted so the CAS is the only door.
+    status: >-
+      FIXED 2026-12-15 — live double-tap on the fixed build produced exactly
+      one credit (payment 6 $60 -> one row, balance -18.75+60=41.25); JVM
+      tests cover double-approve, reject-after-approve, double-resolve.
+  - id: CL-13
+    summary: Invoice generation had a read-then-insert idempotency race; insertInvoice used REPLACE
+    severity: critical (double-debits every member)
+    detail: >-
+      generateInvoiceAndAllocate checked getInvoiceByBudgetId != null then
+      inserted — the same TOCTOU shape as CL-12. Worse, insertInvoice used
+      OnConflictStrategy.REPLACE: with a unique budgetId index it would have
+      silently DELETED the original invoice, orphaning its allocations and
+      ledger debits, instead of failing.
+    fix: >-
+      v3 schema: UNIQUE index on invoices.budgetId (MIGRATION_2_3, real
+      migration — existing installs keep data; verified live 2->3 with the
+      corrupted rows from the CL-12 repro surviving intact). insertInvoice now
+      ABORT; generate catches SQLiteConstraintException and returns the
+      friendly "already issued — use Recalculate" failure.
+    status: >-
+      FIXED 2026-12-15 — live double-tap on Generate produced exactly one
+      invoice (INV-2026-12-RIV48) and 5 proportional debits summing to 300.00;
+      migration test locks the schema enforcement.
+  - id: CL-14
+    severity: major (audit fields dropped on cross-device sync)
+    summary: Sync listeners dropped reviewedAt/reviewedByUserId (+reviewNotes on payments)
+    detail: >-
+      Code audit (2026-12-15): both Firestore snapshot listeners reconstructed
+      Payment/Attendance entities without the review-audit fields — a doc
+      synced from the treasurer's device landed on member devices with
+      reviewedAt/reviewedByUserId nulled even though the cloud doc carried them.
+    fix: listeners read and pass the review fields into the entity constructors.
+    status: FIXED 2026-12-15 (code-level; device-to-device round-trip pending the partitioned-sync work).
+  - id: CL-15
+    severity: major (burst writes make "latest ledger entry" arbitrary)
+    summary: getLatestLedgerForUser ordered by createdAt only — no id tiebreaker
+    detail: >-
+      The unit suite flaked (1-in-3 runs) on "payment credit stacks on an
+      existing negative balance" — a seeded debit and the new credit shared a
+      createdAt millisecond and LIMIT 1 picked either. Production-exposed:
+      generateInvoiceAndAllocate writes ALL allocation debits with one shared
+      now, and approvePayment reads the "latest" entry to compute
+      currentBalance — a same-ms tie can misread the balance chain.
+    fix: >-
+      All four balance_ledger queries now ORDER BY createdAt DESC, id DESC
+      (insertion order = the true running-balance chain). Deterministic
+      same-millisecond regression test added.
+    status: FIXED 2026-12-15.
+  - id: CL-16
+    severity: minor-p2 pending TalkBack pass (automation + a11y blind spot)
+    summary: Compose FABs missing from the uiautomator/a11y dump while fully visible and clickable
+    detail: >-
+      INT-8 (2026-12-16): "Declare Cost Item" (Admin Budgets) and "Submit
+      Payment" (Member Payments) ExtendedFloatingActionButtons never appear in
+      uiautomator dumps (raw XML grep count 0) though screenshots prove they
+      render and taps at the visual coords open their dialogs. Cause unproven —
+      suspects: uiautomator idle-state truncation on animated screens, or
+      Scaffold FAB slot semantics merge. This is how the FABs evaded every
+      earlier batch's dump-driven checks. If the a11y tree really omits them,
+      TalkBack users cannot reach the primary declare/submit actions.
+    fix: none yet — needs a manual TalkBack pass to separate "dump-only artifact" from a real a11y bug.
+    status: OPEN (P2 if TalkBack-confirmed; automation workaround = screenshot+crop to locate).
+  - id: CL-17
+    severity: major (ghost tap approves/rejects the WRONG queue row)
+    summary: Approving a queue row shifts the next row up under a double-tap's second tap
+    detail: >-
+      Live repro (2026-12-15, audit-log timestamps 21:41:39): a double-tap on
+      Liam's $100 "Approve & Credit" approved Emily's $200 row one
+      frame later — tap 1 removed Liam's row, the list recomposed, and tap 2
+      at the same coordinates landed on Emily's row now under the finger. Each
+      payment was credited exactly once (CL-12 CAS held), but an unintended
+      row got a terminal decision; the same ghost tap on Reject is outright
+      harmful.
+    fix: >-
+      guardedReview() gate in AdminApprovalsScreen — every instant review
+      action (approve payment/attendance/join, bulk approve) is ignored for
+      250 ms after any review tap, killing the ghost tap while not hindering
+      deliberate sequential reviews.
+    status: FIXED 2026-12-16 — live double-tap then produced exactly one approval; unit tests green.
+  - id: CL-18
+    severity: minor (capability-token hygiene)
+    summary: Join-dialog error hint suggests a real invite code
+    detail: >-
+      INT-7 (2026-12-16): entering a wrong team code shows "Code/Link not
+      recognized yet. Try e.g. RIVERSIDE-26" — the example is a REAL seeded
+      team's invite code. Codes are unguessable capability tokens; an error
+      hint that names one degrades them to knowledge any applicant has.
+    fix: none yet — hint should use a clearly fake placeholder (e.g. TEAM-AB12-CD).
+    status: OPEN (P3).
 # =============================================================================
 # Hard-won automation lessons (this session's additions; LivePulse's list at
 # ~/plutusoft/livepoll/tests/common.yml automation_notes still applies where
@@ -269,6 +375,35 @@ automation_notes:
     Fresh clone needs local.properties + debug.keystore before assembleDebug
     (see prerequisites). google-services.json absent is fine (WARN strategy);
     the only expected stderr is a benign SDK XML v4 warning from the brew CLI.
+  brew_upgrade_breaks_firebase_cli: >-
+    A brew upgrade (node 26.x) can strand firebase-tools on a dyld error
+    (llhttp 9.4 missing, 9.5 installed). Quick unblock: symlink the current
+    lib under the old soname — ln -sf /opt/homebrew/opt/llhttp/lib/
+    libllhttp.9.5.dylib /opt/homebrew/opt/llhttp/lib/libllhttp.9.4.dylib.
+  batched_keyevents_drop: >-
+    adb shell 'input keyevent 67 67 67 ...' drops most of a batch, and even
+    per-call loops land only some DELs — Gboard eats them (mild variant of
+    the stylus-overlay taint; full taint = restart emulator). MCP
+    android_ui_type_text ALSO appends, it does not replace. Reliable text
+    entry needs a fresh IME session; for verification purposes prefer
+    DB-level seeding over UI text surgery on tainted sessions.
+  vision_prompt_confabulation: >-
+    analyze_image WILL happily "find" a UI element your prompt names even
+    when a neutral prompt on the same screenshot finds nothing (it invented a
+    "+ Declare Cost Item" FAB at two wrong positions from my leading prompts;
+    a crop + neutral prompt disproved it, then found the real one). Always
+    verify element claims with a NEUTRAL prompt or a cropped region, and
+    cross-check against the a11y dump.
+  fab_locate_recipe: >-
+    CL-16: Compose FABs are absent from uiautomator dumps. To drive them:
+    screencap, crop the expected region (sips -c H W --cropOffset Y X),
+    neutral-prompt analyze_image for exact center, then input tap.
+  sibling_session_concurrency: >-
+    A parallel agent session may commit to this repo DURING your run (three
+    brand commits landed mid-batch-05, one leaving the tree unbuildable for a
+    few minutes, and one pm-disabled the app package). Poll git log/status
+    before blaming your own build; re-enable the package with pm enable; wait
+    for their tree to settle instead of fighting it.
 # =============================================================================
 fixtures:
   demo_seed:

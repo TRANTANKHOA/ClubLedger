@@ -1,5 +1,6 @@
 package com.example.data.repository
 
+import android.database.sqlite.SQLiteConstraintException
 import com.example.data.dao.ClubDao
 import com.example.data.entity.*
 import com.example.domain.CostAllocationEngine
@@ -180,13 +181,15 @@ class ClubRepository(private val clubDao: ClubDao) {
 
     suspend fun approveAttendance(attendanceId: Long, reviewerId: Long, notes: String? = null) {
         val att = clubDao.getAttendanceById(attendanceId) ?: return
-        clubDao.updateAttendanceStatus(
+        // CAS claim: only the first of racing taps moves the row (CL-12).
+        val claimed = clubDao.reviewAttendanceFromPending(
             id = attendanceId,
             status = "APPROVED",
             reviewedAt = System.currentTimeMillis(),
             reviewedBy = reviewerId,
             notes = notes ?: "Approved by admin"
         )
+        if (claimed == 0) return
         clubDao.insertAuditLog(
             AuditLog(
                 action = "ATTENDANCE_APPROVED",
@@ -200,13 +203,14 @@ class ClubRepository(private val clubDao: ClubDao) {
 
     suspend fun rejectAttendance(attendanceId: Long, reviewerId: Long, reason: String) {
         val att = clubDao.getAttendanceById(attendanceId) ?: return
-        clubDao.updateAttendanceStatus(
+        val claimed = clubDao.reviewAttendanceFromPending(
             id = attendanceId,
             status = "REJECTED",
             reviewedAt = System.currentTimeMillis(),
             reviewedBy = reviewerId,
             notes = reason
         )
+        if (claimed == 0) return
         clubDao.insertAuditLog(
             AuditLog(
                 action = "ATTENDANCE_REJECTED",
@@ -240,14 +244,18 @@ class ClubRepository(private val clubDao: ClubDao) {
     suspend fun approvePayment(paymentId: Long, reviewerId: Long, notes: String? = null) {
         val payment = clubDao.getPaymentById(paymentId) ?: return
         val now = System.currentTimeMillis()
-
-        clubDao.updatePaymentStatus(
+        // CAS claim: a plain status check races a second concurrent tap —
+        // both read PENDING and both credit. The conditional UPDATE moves
+        // rows for exactly one winner; the loser (0 rows) must not write
+        // the ledger (CL-12, live-reproduced double credit).
+        val claimed = clubDao.reviewPaymentFromPending(
             id = paymentId,
             status = "APPROVED",
             reviewedAt = now,
             reviewedBy = reviewerId,
             notes = notes ?: "Payment verified"
         )
+        if (claimed == 0) return
 
         // Calculate running balance and update BalanceLedger
         val latestLedger = clubDao.getLatestLedgerForUser(payment.userId)
@@ -280,13 +288,14 @@ class ClubRepository(private val clubDao: ClubDao) {
 
     suspend fun rejectPayment(paymentId: Long, reviewerId: Long, reason: String) {
         val payment = clubDao.getPaymentById(paymentId) ?: return
-        clubDao.updatePaymentStatus(
+        val claimed = clubDao.reviewPaymentFromPending(
             id = paymentId,
             status = "REJECTED",
             reviewedAt = System.currentTimeMillis(),
             reviewedBy = reviewerId,
             notes = reason
         )
+        if (claimed == 0) return
         clubDao.insertAuditLog(
             AuditLog(
                 action = "PAYMENT_REJECTED",
@@ -319,6 +328,12 @@ class ClubRepository(private val clubDao: ClubDao) {
     ): Result<Invoice> {
         val budget = clubDao.getBudgetById(budgetId) ?: return Result.failure(Exception("Budget not found"))
         val team = clubDao.getTeamByIdOnce(budget.teamId) ?: return Result.failure(Exception("Team not found"))
+        // Idempotency: one invoice per budget — a double-tap on Generate
+        // must not issue a second invoice and double-debit every member
+        // (CL-13). Recalculation goes through recalculateInvoice().
+        if (clubDao.getInvoiceByBudgetId(budgetId) != null) {
+            return Result.failure(Exception("An invoice is already issued for this budget. Use Recalculate to rebalance it."))
+        }
 
         // Calculate time range for the periodMonth / periodYear
         val cal = Calendar.getInstance()
@@ -364,7 +379,13 @@ class ClubRepository(private val clubDao: ClubDao) {
             totalApprovedSessions = totalSessions,
             costPerSession = costPerSession
         )
-        val invoiceId = clubDao.insertInvoice(invoice)
+        val invoiceId = try {
+            clubDao.insertInvoice(invoice)
+        } catch (e: SQLiteConstraintException) {
+            // The UNIQUE(budgetId) index lost the race against a concurrent
+            // Generate — report instead of double-debiting (CL-13).
+            return Result.failure(Exception("An invoice is already issued for this budget. Use Recalculate to rebalance it."))
+        }
         val savedInvoice = invoice.copy(id = invoiceId)
 
         // Generate proportional allocations
@@ -750,6 +771,17 @@ class ClubRepository(private val clubDao: ClubDao) {
             else -> "DISMISSED"
         }
 
+        // Claim the dispute BEFORE any money moves: only the first of racing
+        // confirmations wins; the loser (0 rows) must not re-credit (CL-12 family).
+        val claimed = clubDao.resolveDisputeFromOpen(
+            id = disputeId,
+            status = newStatus,
+            resolvedAt = now,
+            resolvedBy = adminId,
+            notes = resolutionNotes
+        )
+        if (claimed == 0) return
+
         // If financial credit requested/approved, apply an offsetting ledger adjustment
         if (resolutionAction == "CREDIT_AND_RESOLVE" && creditAmount > 0.0) {
             val latest = clubDao.getLatestLedgerForUser(dispute.userId)
@@ -769,14 +801,6 @@ class ClubRepository(private val clubDao: ClubDao) {
             )
             clubDao.insertLedgerEntry(ledger)
         }
-
-        clubDao.updateDisputeStatus(
-            id = disputeId,
-            status = newStatus,
-            resolvedAt = now,
-            resolvedBy = adminId,
-            notes = resolutionNotes
-        )
 
         clubDao.insertAuditLog(
             AuditLog(

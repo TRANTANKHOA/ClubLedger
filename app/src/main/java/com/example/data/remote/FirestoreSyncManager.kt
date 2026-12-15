@@ -267,6 +267,10 @@ class FirestoreSyncManager(
                                 val reviewNotes = doc.getString("reviewNotes")
                                 val notes = doc.getString("notes") ?: ""
                                 val submittedAt = doc.getLong("submittedAt") ?: System.currentTimeMillis()
+                                // Audit fields: dropping them would sync an approval without
+                                // its who/when on the receiving device.
+                                val reviewedAt = doc.getLong("reviewedAt")
+                                val reviewedByUserId = doc.getLong("reviewedByUserId")
 
                                 val att = Attendance(
                                     id = id,
@@ -277,7 +281,9 @@ class FirestoreSyncManager(
                                     status = status,
                                     reviewNotes = reviewNotes,
                                     notes = notes,
-                                    submittedAt = submittedAt
+                                    submittedAt = submittedAt,
+                                    reviewedAt = reviewedAt,
+                                    reviewedByUserId = reviewedByUserId
                                 )
                                 dao.insertAttendance(att)
                             } catch (e: Exception) {
@@ -307,6 +313,9 @@ class FirestoreSyncManager(
                                 val receiptNote = doc.getString("receiptNote")
                                 val status = doc.getString("status") ?: "PENDING"
                                 val submittedAt = doc.getLong("submittedAt") ?: System.currentTimeMillis()
+                                val reviewedAt = doc.getLong("reviewedAt")
+                                val reviewedByUserId = doc.getLong("reviewedByUserId")
+                                val reviewNotes = doc.getString("reviewNotes")
 
                                 val p = Payment(
                                     id = id,
@@ -317,7 +326,10 @@ class FirestoreSyncManager(
                                     referenceNote = referenceNote,
                                     receiptNote = receiptNote,
                                     status = status,
-                                    submittedAt = submittedAt
+                                    submittedAt = submittedAt,
+                                    reviewedAt = reviewedAt,
+                                    reviewedByUserId = reviewedByUserId,
+                                    reviewNotes = reviewNotes
                                 )
                                 dao.insertPayment(p)
                             } catch (e: Exception) {

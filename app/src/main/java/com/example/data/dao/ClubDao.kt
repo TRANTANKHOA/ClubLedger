@@ -110,8 +110,11 @@ interface ClubDao {
     @Update
     suspend fun updateAttendance(attendance: Attendance)
 
-    @Query("UPDATE attendances SET status = :status, reviewedAt = :reviewedAt, reviewedByUserId = :reviewedBy, reviewNotes = :notes WHERE id = :id")
-    suspend fun updateAttendanceStatus(id: Long, status: String, reviewedAt: Long, reviewedBy: Long, notes: String?)
+    // Atomic review transition: the WHERE status = 'PENDING' guard makes the
+    // update a compare-and-swap — a racing second reviewer (double-tap) moves
+    // 0 rows and must skip the ledger write (CL-12).
+    @Query("UPDATE attendances SET status = :status, reviewedAt = :reviewedAt, reviewedByUserId = :reviewedBy, reviewNotes = :notes WHERE id = :id AND status = 'PENDING'")
+    suspend fun reviewAttendanceFromPending(id: Long, status: String, reviewedAt: Long, reviewedBy: Long, notes: String?): Int
 
     @Query("UPDATE attendances SET status = 'APPROVED', reviewedAt = :reviewedAt, reviewedByUserId = :reviewedBy WHERE status = 'PENDING'")
     suspend fun approveAllPendingAttendances(reviewedAt: Long, reviewedBy: Long)
@@ -138,8 +141,9 @@ interface ClubDao {
     @Update
     suspend fun updatePayment(payment: Payment)
 
-    @Query("UPDATE payments SET status = :status, reviewedAt = :reviewedAt, reviewedByUserId = :reviewedBy, reviewNotes = :notes WHERE id = :id")
-    suspend fun updatePaymentStatus(id: Long, status: String, reviewedAt: Long, reviewedBy: Long, notes: String?)
+    // See reviewAttendanceFromPending: CAS so a racing reviewer moves 0 rows (CL-12).
+    @Query("UPDATE payments SET status = :status, reviewedAt = :reviewedAt, reviewedByUserId = :reviewedBy, reviewNotes = :notes WHERE id = :id AND status = 'PENDING'")
+    suspend fun reviewPaymentFromPending(id: Long, status: String, reviewedAt: Long, reviewedBy: Long, notes: String?): Int
 
     // --- Team Budgets ---
     @Query("SELECT * FROM team_budgets ORDER BY periodYear DESC, periodMonth DESC")
@@ -170,7 +174,10 @@ interface ClubDao {
     @Query("SELECT * FROM invoices WHERE budgetId = :budgetId")
     suspend fun getInvoiceByBudgetId(budgetId: Long): Invoice?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // ABORT (not REPLACE): with UNIQUE(budgetId), a REPLACE strategy would
+    // silently delete the existing invoice and orphan its allocations and
+    // ledger debits. A racing second Generate must throw instead (CL-13).
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertInvoice(invoice: Invoice): Long
 
     @Update
@@ -196,16 +203,16 @@ interface ClubDao {
     suspend fun deleteAllocationsByInvoiceId(invoiceId: Long)
 
     // --- Balance Ledger ---
-    @Query("SELECT * FROM balance_ledger ORDER BY createdAt DESC")
+    @Query("SELECT * FROM balance_ledger ORDER BY createdAt DESC, id DESC")
     fun getAllLedgerEntries(): Flow<List<BalanceLedger>>
 
-    @Query("SELECT * FROM balance_ledger ORDER BY createdAt DESC")
+    @Query("SELECT * FROM balance_ledger ORDER BY createdAt DESC, id DESC")
     suspend fun getAllLedgerEntriesOnce(): List<BalanceLedger>
 
-    @Query("SELECT * FROM balance_ledger WHERE userId = :userId ORDER BY createdAt DESC")
+    @Query("SELECT * FROM balance_ledger WHERE userId = :userId ORDER BY createdAt DESC, id DESC")
     fun getLedgerByUser(userId: Long): Flow<List<BalanceLedger>>
 
-    @Query("SELECT * FROM balance_ledger WHERE userId = :userId ORDER BY createdAt DESC LIMIT 1")
+    @Query("SELECT * FROM balance_ledger WHERE userId = :userId ORDER BY createdAt DESC, id DESC LIMIT 1")
     suspend fun getLatestLedgerForUser(userId: Long): BalanceLedger?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -240,8 +247,10 @@ interface ClubDao {
     @Update
     suspend fun updateDispute(dispute: Dispute)
 
-    @Query("UPDATE disputes SET status = :status, resolvedAt = :resolvedAt, resolvedByUserId = :resolvedBy, resolutionNotes = :notes WHERE id = :id")
-    suspend fun updateDisputeStatus(id: Long, status: String, resolvedAt: Long, resolvedBy: Long, notes: String)
+    // CAS claim on an OPEN dispute — only the first resolution move wins;
+    // a racing duplicate confirm must not re-credit the ledger (CL-12 family).
+    @Query("UPDATE disputes SET status = :status, resolvedAt = :resolvedAt, resolvedByUserId = :resolvedBy, resolutionNotes = :notes WHERE id = :id AND status = 'OPEN'")
+    suspend fun resolveDisputeFromOpen(id: Long, status: String, resolvedAt: Long, resolvedBy: Long, notes: String): Int
 
     // --- Join Requests ---
     @Query("SELECT * FROM team_join_requests ORDER BY createdAt DESC")

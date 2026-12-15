@@ -28,7 +28,7 @@ import java.util.Calendar
         Dispute::class,
         TeamJoinRequest::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class ClubDatabase : RoomDatabase() {
@@ -91,6 +91,18 @@ abstract class ClubDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v2 → v3: invoices.budgetId gains a UNIQUE index — the database itself
+         * now enforces one invoice per budget (CL-13 race, see Invoice entity).
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_invoices_budgetId` ON `invoices` (`budgetId`)"
+                )
+            }
+        }
+
         fun getDatabase(context: Context, scope: CoroutineScope): ClubDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -99,7 +111,7 @@ abstract class ClubDatabase : RoomDatabase() {
                     "club_treasury_db"
                 )
                     .addCallback(ClubDatabaseCallback(scope))
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

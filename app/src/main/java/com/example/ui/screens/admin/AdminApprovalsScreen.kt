@@ -56,6 +56,18 @@ fun AdminApprovalsScreen(
     var resolvingDispute by remember { mutableStateOf<Dispute?>(null) }
     var rejectionReason by remember { mutableStateOf("") }
     var showBatchAttendanceDialog by remember { mutableStateOf(false) }
+    // CL-17: approving a row removes it from the pending list, and the row
+    // below shifts up *under a rapid double-tap's second tap* — approving an
+    // unintended submission. Gate every instant review action behind a short
+    // quiet window after any review tap.
+    var lastReviewTapAt by remember { mutableStateOf(0L) }
+    fun guardedReview(action: () -> Unit) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastReviewTapAt >= 250) {
+            lastReviewTapAt = now
+            action()
+        }
+    }
 
     Column(
         modifier = modifier
@@ -213,7 +225,7 @@ fun AdminApprovalsScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Button(
-                                onClick = { viewModel.bulkApproveAttendances() },
+                                onClick = { guardedReview { viewModel.bulkApproveAttendances() } },
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 modifier = Modifier.testTag("bulk_approve_attendances_btn")
@@ -312,7 +324,7 @@ fun AdminApprovalsScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
 
                                     Button(
-                                        onClick = { viewModel.approveAttendance(att.id) },
+                                        onClick = { guardedReview { viewModel.approveAttendance(att.id) } },
                                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
@@ -433,7 +445,7 @@ fun AdminApprovalsScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
 
                                     Button(
-                                        onClick = { viewModel.approvePayment(payment.id) },
+                                        onClick = { guardedReview { viewModel.approvePayment(payment.id) } },
                                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
@@ -598,9 +610,9 @@ fun AdminApprovalsScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
 
                                     Button(
-                                        onClick = {
+                                        onClick = { guardedReview {
                                             viewModel.approveJoinRequest(req.id)
-                                        },
+                                        } },
                                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier.testTag("approve_join_req_${req.id}")

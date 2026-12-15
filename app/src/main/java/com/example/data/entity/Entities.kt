@@ -1,6 +1,7 @@
 package com.example.data.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "users")
@@ -84,7 +85,11 @@ data class TeamBudget(
     val createdAt: Long = System.currentTimeMillis()
 )
 
-@Entity(tableName = "invoices")
+// budgetId carries a UNIQUE index (v3): one invoice per budget is enforced by
+// the database, not just the repository's read-then-insert check — a racing
+// double-tap on Generate hits SQLITE_CONSTRAINT instead of double-debiting
+// every member (CL-13).
+@Entity(tableName = "invoices", indices = [Index(value = ["budgetId"], unique = true)])
 data class Invoice(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val budgetId: Long,

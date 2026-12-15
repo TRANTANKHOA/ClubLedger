@@ -269,4 +269,107 @@ class LedgerCalculationTest {
             .sortedBy { it.id }
         assertEquals(listOf("INVOICE_DEBIT", "PAYMENT_CREDIT", "MANUAL_ADJUSTMENT"), history.map { it.type })
     }
+
+    // --- CL-12: review state machine guards ---------------------------------
+
+    @Test
+    fun `double approve credits the ledger exactly once`() = runTest {
+        val paymentId = dao.insertPayment(
+            Payment(userId = memberId, amount = 80.00,
+                paymentDate = dateInPeriod(2026, 8, 5), paymentMethod = "CASH")
+        )
+        repository.approvePayment(paymentId, adminId)
+        repository.approvePayment(paymentId, adminId) // double-tap race
+
+        assertEquals("APPROVED", dao.getPaymentById(paymentId)?.status)
+        val credits = dao.getAllLedgerEntriesOnce().filter { it.type == "PAYMENT_CREDIT" }
+        assertEquals("Second approve must be a no-op", 1, credits.size)
+        assertEquals(80.00, credits.single().runningBalanceAfter, 0.001)
+    }
+
+    @Test
+    fun `rejecting an already-approved payment never orphans the credit`() = runTest {
+        val paymentId = dao.insertPayment(
+            Payment(userId = memberId, amount = 60.00,
+                paymentDate = dateInPeriod(2026, 8, 6), paymentMethod = "CARD")
+        )
+        repository.approvePayment(paymentId, adminId)
+        repository.rejectPayment(paymentId, adminId, "changed my mind")
+
+        assertEquals("Approve is final — status stays APPROVED", "APPROVED", dao.getPaymentById(paymentId)?.status)
+        assertEquals(60.00, dao.getLatestLedgerForUser(memberId)!!.runningBalanceAfter, 0.001)
+    }
+
+    @Test
+    fun `same-millisecond ledger entries resolve latest by insertion id`() = runTest {
+        // CL-15: burst writes (invoice allocation, double approval) share a
+        // createdAt millisecond; "latest" must fall back to insertion order,
+        // never an arbitrary tie pick.
+        val sameMs = 1765036800000L
+        val first = dao.insertLedgerEntry(
+            com.example.data.entity.BalanceLedger(
+                userId = memberId, type = "INVOICE_DEBIT", amount = -480.00,
+                runningBalanceAfter = -480.00, referenceType = "INVOICE_ALLOCATION",
+                description = "burst debit", createdAt = sameMs)
+        )
+        val second = dao.insertLedgerEntry(
+            com.example.data.entity.BalanceLedger(
+                userId = memberId, type = "PAYMENT_CREDIT", amount = 500.00,
+                runningBalanceAfter = 20.00, referenceType = "PAYMENT",
+                description = "burst credit", createdAt = sameMs)
+        )
+        assertTrue(second > first) // autoincrement ids are the chronology
+
+        assertEquals(20.00, dao.getLatestLedgerForUser(memberId)!!.runningBalanceAfter, 0.001)
+        assertEquals(
+            "Statement must list newest insertion first on ties",
+            listOf(second, first),
+            dao.getAllLedgerEntriesOnce().map { it.id }
+        )
+    }
+
+    @Test
+    fun `resolving a dispute twice credits the ledger exactly once`() = runTest {
+        dao.insertLedgerEntry(
+            com.example.data.entity.BalanceLedger(
+                userId = memberId, type = "INVOICE_DEBIT", amount = -120.00,
+                runningBalanceAfter = -120.00, referenceType = "INVOICE_ALLOCATION",
+                description = "Seed debit")
+        )
+        val disputeId = repository.raiseDispute(
+            userId = memberId, category = "INVOICE_OVERCHARGE",
+            referenceType = "INVOICE_ALLOCATION", referenceId = 1L,
+            title = "Charged twice", description = "Duplicate line on invoice",
+            requestedAdjustmentAmount = 50.00)
+
+        repository.resolveDispute(disputeId, adminId, "CREDIT_AND_RESOLVE", "confirmed duplicate", 50.00)
+        repository.resolveDispute(disputeId, adminId, "CREDIT_AND_RESOLVE", "racing second confirm", 50.00)
+
+        val refunds = dao.getAllLedgerEntriesOnce().filter { it.type == "REFUND" }
+        assertEquals("Second resolve must be a no-op", 1, refunds.size)
+        assertEquals(-70.00, refunds.single().runningBalanceAfter, 0.001)
+    }
+
+    @Test
+    fun `generating an invoice twice for one budget fails the second time`() = runTest {
+        repeat(3) { index ->
+            dao.insertAttendance(
+                Attendance(userId = memberId, teamId = teamId,
+                    sessionDate = dateInPeriod(2026, 9, 3 + index),
+                    sessionType = "TRAINING", status = "APPROVED")
+            )
+        }
+        val budgetId = repository.createBudget(
+            TeamBudget(teamId = teamId, periodMonth = 9, periodYear = 2026,
+                totalAmount = 300.00, title = "September Court"),
+            adminId = adminId
+        )
+        repository.generateInvoiceAndAllocate(budgetId, adminId).getOrThrow()
+        val second = repository.generateInvoiceAndAllocate(budgetId, adminId) // double-tap race
+
+        assertTrue("Second generate must fail, not double-debit", second.isFailure)
+        val debits = dao.getAllLedgerEntriesOnce().filter { it.type == "INVOICE_DEBIT" }
+        assertEquals("Exactly one debit set", 1, debits.size)
+        assertEquals(-300.00, debits.single().runningBalanceAfter, 0.001)
+    }
 }

@@ -464,7 +464,8 @@ specs:
       bug_ref: CL-09
     parent: SPEC-006
     given: A member dialog with a valid form (payment, attendance, or dispute)
-    when: Two rapid taps land on the confirm button before the dialog recomposes away
+    when: |
+      Two rapid taps land on the confirm button before the dialog recomposes away
     then:
       - Exactly one record is created locally and in the cloud
     tests:
@@ -477,9 +478,110 @@ specs:
       status: verified
       priority: p1
       bug_ref: CL-10
-    given: A submission dialog with the soft keyboard open over a focused text field
+    given: |
+      A submission dialog with the soft keyboard open over a focused text field
     when: The member taps the confirm button while still typing
     then:
       - The confirm row sits above the keyboard and the tap submits — never types into the field
     tests:
       - tests/batch-04-verification-hunt.yml#VER-3
+  - id: SPEC-028
+    title: Review actions are single-shot atomic state transitions
+    type: constraint
+    aspect: concurrency
+    attributes:
+      status: verified
+      priority: p1
+      bug_ref: CL-12
+    parent: SPEC-006
+    given: |
+      A PENDING payment (or attendance) visible in the admin queue with its
+      Approve & Credit button on screen
+    when: |
+      Two rapid taps land on the same review action before the list recomposes —
+      two concurrent approvePayment/rejectPayment coroutines interleave their
+      read and write
+    then:
+      - Only the coroutine that wins the conditional UPDATE (WHERE status='PENDING') proceeds
+      - Exactly one ledger credit (or rejection) is written; the loser affects 0 rows and writes nothing
+      - A reject arriving after an approve cannot orphan the credit — approve is final
+    tests:
+      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - tests/batch-05-integrity-hunt.yml#INT-2
+  - id: SPEC-029
+    title: One invoice per budget enforced by the database schema
+    type: constraint
+    aspect: idempotency
+    attributes:
+      status: verified
+      priority: p1
+      bug_ref: CL-13
+    parent: SPEC-005
+    given: |
+      An admin budget with at least one approved in-period attendance record
+    when: |
+      Generate Invoice & Proportional Allocation is tapped twice in rapid
+      succession (or any second generation is attempted for the same budget)
+    then:
+      - Exactly one invoice row exists for the budget — the UNIQUE(budgetId) index enforces it at the schema level
+      - The losing insert fails with the friendly "already issued — use Recalculate" error, never replacing or orphaning the original
+      - Member debits sum to the budget total exactly once
+    tests:
+      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/example/data/database/RoomMigrationTest.kt
+      - tests/batch-05-integrity-hunt.yml#INT-3
+  - id: SPEC-030
+    title: Ledger chronology is deterministic under same-millisecond writes
+    type: constraint
+    aspect: determinism
+    attributes:
+      status: verified
+      priority: p1
+      bug_ref: CL-15
+    given: |
+      Two or more balance_ledger entries sharing the same createdAt
+      millisecond (e.g. an invoice allocation burst or a same-frame approval)
+    when: |
+      Any reader asks for the member's latest entry or the newest-first statement
+    then:
+      - Latest resolves by insertion id (the running-balance chain order), never an arbitrary tie pick
+      - The statement lists same-millisecond entries newest-insertion-first
+    tests:
+      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+  - id: SPEC-031
+    title: Dispute resolution is single-shot
+    type: constraint
+    aspect: concurrency
+    attributes:
+      status: verified
+      priority: p1
+      bug_ref: CL-12
+    parent: SPEC-010
+    given: |
+      An OPEN dispute with a credit-eligible resolution proposed
+    when: |
+      Two rapid confirms interleave (double-tap on the resolve dialog or a racing
+      second reviewer)
+    then:
+      - Only the first resolution wins the OPEN-to-resolved transition (conditional UPDATE)
+      - The refund credit posts exactly once; the second confirm writes nothing
+    tests:
+      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+  - id: SPEC-032
+    title: A rapid double-tap decides exactly one queue row
+    type: constraint
+    aspect: resilience
+    attributes:
+      status: verified
+      priority: p2
+      bug_ref: CL-17
+    given: |
+      An approvals queue listing two or more PENDING rows
+    when: |
+      A double-tap lands on one row's action button — the first tap removes the
+      decided row and the list shifts the next row up under the second tap
+    then:
+      - The second (ghost) tap is swallowed by a short quiet window after any review action
+      - Exactly one row receives a terminal decision; the row that shifted up is untouched
+    tests:
+      - tests/batch-05-integrity-hunt.yml#INT-5

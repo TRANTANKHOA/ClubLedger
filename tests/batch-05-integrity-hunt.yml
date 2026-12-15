@@ -1,0 +1,142 @@
+# =============================================================================
+# ClubLedger E2E — Batch 5 — Ledger Integrity Hunt (2026-12-15/16)
+# =============================================================================
+# Adversarial pass on money-moving state machines: concurrent review races,
+# invoice idempotency, schema migration, ordering determinism, export surface.
+# Spawned by code audit + closed by live double-tap reproduction. Shared
+# context in tests/common.yml. Companion JVM tests in
+# app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+# (CL-12/13/15) and RoomMigrationTest.kt (v2->v3).
+
+version: 1
+suite: clubledger-e2e-batch-05
+
+tests:
+  - id: INT-1
+    title: Code audit — review functions use read-check-write, not atomic transitions
+    area: integrity
+    steps:
+      - Read approvePayment/rejectPayment/approveAttendance/rejectAttendance/generateInvoiceAndAllocate
+    expected:
+      - Status transition must be atomic; ledger write must be conditional on winning the transition
+    result: >-
+      FAIL audit (2026-12-15): all five guarded only by "if (status !=
+      PENDING) return" after a suspend read — two coroutines interleave. See
+      INT-2 for the live proof, CL-12/CL-13 in common.yml for the fixes
+      (CAS UPDATEs + UNIQUE(budgetId) index, v3 schema).
+    bug_ref: CL-12, CL-13
+  - id: INT-2
+    title: Rapid double-tap on Approve & Credit credits the ledger exactly once
+    area: integrity
+    steps:
+      - Fresh v2 APK (pre-fix), admin Dave, payments queue
+      - Double-tap Approve & Credit on Alex's $40 (input tap x2 in one shell call)
+      - Pull Room DB, count PAYMENT_CREDIT rows for the payment
+    expected:
+      - Exactly one credit; runningBalanceAfter math consistent
+    result: >-
+      FAIL first run (2026-12-15): TWO PAYMENT_CREDIT rows (ids 9,10) same
+      millisecond, both runningBalanceAfter=40.00 — statement sums +80 but
+      balance says 40. After CAS fix + fresh v3 build: Liam $60 double-tap ->
+      exactly ONE credit, balance -18.75+60=41.25, one audit row.
+    bug_ref: CL-12
+  - id: INT-3
+    title: Rapid double-tap on Generate issues exactly one invoice per budget
+    area: integrity
+    steps:
+      - v3 build, inject a second Dec-2026 budget row (300.00) via DB (FAB reachability is CL-16)
+      - Double-tap Generate Invoice & Proportional Allocation
+      - Count invoices for the budget and INVOICE_DEBIT rows for its allocations
+    expected:
+      - One invoice; debits sum to the budget total; no orphaned allocations
+    result: >-
+      PASS after fix (2026-12-15): one invoice INV-2026-12-RIV48, five
+      proportional debits (112.50/75/56.25/37.50/18.75) summing to 300.00,
+      one BUDGET_ALLOCATED audit row. Allocation counts only Dec-dated
+      sessions (16 of the 30 seeded — seed spans late Nov); proportions
+      verified faithful to the December subset. Pre-fix REPLACE semantics
+      would have silently deleted the original invoice on a unique index.
+    bug_ref: CL-13
+  - id: INT-4
+    title: Room v2 to v3 migration preserves data and creates the unique index
+    area: migration
+    steps:
+      - Install v3 APK over the dirty v2 DB (carrying the INT-2 double-credit rows)
+      - Relaunch, pull DB, PRAGMA user_version + sqlite_master indexes
+    expected:
+      - user_version 3, index_invoices_budgetId exists, rows survive
+    result: >-
+      PASS (2026-12-15): version 2->3, index created, payment 9 still APPROVED
+      with its two (pre-fix) credits intact — migration is non-destructive.
+      JVM RoomMigrationTest covers 1->2->3 chain + duplicate-invoice rejection.
+  - id: INT-5
+    title: Ghost tap after an approval cannot decide the next queue row
+    area: resilience
+    steps:
+      - Admin payments queue with 2+ pending rows (pre-guard build)
+      - Double-tap Approve on the top row; read audit timestamps
+    expected:
+      - Only the tapped row is decided
+    result: >-
+      FAIL first run (2026-12-15): audit shows $100 (Liam) AND $200 (Emily)
+      approved in the same second — tap 2 landed on the row that shifted up
+      under the finger. Each credited once (CAS held) but an unintended row
+      got a terminal decision. FIXED: guardedReview 250 ms gate (CL-17).
+      Post-fix live double-tap -> exactly one approval.
+    bug_ref: CL-17
+  - id: INT-6
+    title: CSV export destination is reachable and content previewed
+    area: reporting
+    steps:
+      - Admin Audit & CSV -> Export Running Balance Ledger CSV
+      - Observe surface; tap Copy CSV
+    expected:
+      - Output visible/obtainable without a file manager
+    result: >-
+      PASS (2026-12-16): export opens an in-app preview ("Club Full Running
+      Balance Ledger CSV") with Copy CSV to clipboard — no file is written;
+      content correctness is covered by CsvGeneratorTest (JVM). Shell cannot
+      read the clipboard on API 36 to verify payload; preview text confirms
+      structure.
+  - id: INT-7
+    title: Join-team dialog rejects wrong codes before submit
+    area: acquisition
+    steps:
+      - Member header Join Team; type a garbage code; attempt submit
+    expected:
+      - Inline validation error; no request row created
+    result: >-
+      PASS (2026-12-16): "Code/Link not recognized yet. Try e.g.
+      RIVERSIDE-26" — rejected pre-submit. NEW finding CL-18: the hint names
+      a REAL invite code. Right-code happy path e2e-verified in batch-03
+      (JOIN-1..5); not re-run here (IME session was tainted — see
+      batched_keyevents_drop).
+    bug_ref: CL-18
+  - id: INT-8
+    title: FAB controls are reachable by automation and screen readers
+    area: accessibility
+    steps:
+      - Grep raw uiautomator dumps for FAB texts across admin/member screens
+      - Screenshot-crop locate; tap at visual coords
+    expected:
+      - Primary actions (Declare Cost Item, Submit Payment) in the a11y tree
+    result: >-
+      FAIL (2026-12-16): both FABs absent from every dump (raw grep 0) yet
+      visually rendered and tap-functional at (790,1945) — dialog opened
+      cleanly. Filed CL-16 pending a manual TalkBack pass; automation
+      workaround recorded in fab_locate_recipe. Corollary lesson:
+      vision_prompt_confabulation (leading prompts invented the FAB's
+      position twice before a neutral crop-prompt found it).
+    bug_ref: CL-16
+  - id: INT-9
+    title: Sync listeners carry review audit fields through cross-device sync
+    area: sync
+    steps:
+      - Code-read both snapshot listeners' entity constructors vs entity fields
+    expected:
+      - reviewedAt/reviewedByUserId/reviewNotes survive the cloud round-trip
+    result: >-
+      FAIL audit (2026-12-15) -> FIXED: both listeners now read and pass the
+      review fields (CL-14). Device-to-device round-trip deferred to the
+      partitioned-sync work (DESIGN_PARTITIONED_SYNC.md).
+    bug_ref: CL-14

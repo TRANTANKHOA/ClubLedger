@@ -143,7 +143,7 @@ class RoomMigrationTest {
         createV1Database()
 
         val database = Room.databaseBuilder(context, ClubDatabase::class.java, dbName)
-            .addMigrations(ClubDatabase.MIGRATION_1_2)
+            .addMigrations(ClubDatabase.MIGRATION_1_2, ClubDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         room = database
@@ -176,7 +176,7 @@ class RoomMigrationTest {
         assertNull(invoice?.attachmentName)
 
         val raw = context.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)
-        assertEquals("Room must persist the upgraded version marker", 2, raw.version)
+        assertEquals("Room must persist the upgraded version marker", 3, raw.version)
         raw.close()
     }
 
@@ -185,7 +185,7 @@ class RoomMigrationTest {
         createV1Database(seedLegacyRows = false)
 
         val database = Room.databaseBuilder(context, ClubDatabase::class.java, dbName)
-            .addMigrations(ClubDatabase.MIGRATION_1_2)
+            .addMigrations(ClubDatabase.MIGRATION_1_2, ClubDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         room = database
@@ -205,5 +205,46 @@ class RoomMigrationTest {
         )
         assertEquals("COURT_RENTAL", dao.getBudgetById(budgetId)?.category)
         assertEquals("kit_wash.pdf", dao.getBudgetById(budgetId)?.attachmentName)
+    }
+
+    @Test
+    fun `migration 2 to 3 enforces one invoice per budget at the schema level`() = runTest {
+        createV1Database(seedLegacyRows = true) // carries invoice budgetId=1 to v2
+
+        val database = Room.databaseBuilder(context, ClubDatabase::class.java, dbName)
+            .addMigrations(ClubDatabase.MIGRATION_1_2, ClubDatabase.MIGRATION_2_3)
+            .allowMainThreadQueries()
+            .build()
+        room = database
+        val dao: ClubDao = database.clubDao()
+
+        // The migrated legacy invoice survived and holds the budgetId slot.
+        assertEquals(1L, dao.getInvoiceByBudgetId(1)?.budgetId)
+
+        // A second invoice for the same budget is rejected by the UNIQUE
+        // index itself — the CL-13 race backstop lives in the schema.
+        val duplicate = com.example.data.entity.Invoice(
+            budgetId = 1, teamId = 1, invoiceNumber = "INV-2026-8-DUP",
+            title = "Racing double-tap", totalAmount = 600.0,
+            periodMonth = 8, periodYear = 2026
+        )
+        try {
+            dao.insertInvoice(duplicate)
+            org.junit.Assert.fail("UNIQUE(budgetId) index must reject the second invoice")
+        } catch (expected: android.database.sqlite.SQLiteConstraintException) {
+            // enforced — a fresh budget still inserts cleanly
+        }
+        val freshBudgetId = dao.insertBudget(
+            com.example.data.entity.TeamBudget(
+                teamId = 1, periodMonth = 10, periodYear = 2026,
+                totalAmount = 120.0, title = "October Balls & Bibs")
+        )
+        dao.insertInvoice(
+            com.example.data.entity.Invoice(
+                budgetId = freshBudgetId, teamId = 1, invoiceNumber = "INV-2026-10-NEW",
+                title = "First invoice for a new budget", totalAmount = 120.0,
+                periodMonth = 10, periodYear = 2026)
+        )
+        org.junit.Assert.assertNotNull(dao.getInvoiceByBudgetId(freshBudgetId))
     }
 }
