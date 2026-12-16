@@ -642,6 +642,15 @@ fun SubmitPaymentDialog(
     var selectedMethod by remember { mutableStateOf("BANK_TRANSFER") }
     var referenceNote by remember { mutableStateOf("") }
     var receiptNote by remember { mutableStateOf("") }
+    // CL-11: never silently drop typed input — confirm before discarding
+    // (draft survival on BACK-dismiss was VER-6's loss-aversion finding).
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val amountPrefill = if (suggestedAmount > 0) String.format(Locale.US, "%.2f", suggestedAmount) else ""
+    val hasDraft = referenceNote.isNotBlank() || receiptNote.isNotBlank() ||
+        selectedMethod != "BANK_TRANSFER" || (amountText.isNotEmpty() && amountText != amountPrefill)
+    fun guardedDismiss() {
+        if (hasDraft) confirmDiscard = true else onDismiss()
+    }
 
     val methods = listOf(
         "BANK_TRANSFER" to "Bank Transfer",
@@ -652,7 +661,7 @@ fun SubmitPaymentDialog(
     )
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { guardedDismiss() },
         // Lift the WHOLE dialog (confirm row included — it lives outside the
         // text slot) above the soft keyboard (CL-10).
         modifier = Modifier.imePadding(),
@@ -750,9 +759,25 @@ fun SubmitPaymentDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = { guardedDismiss() }) {
                 Text("Cancel")
             }
         }
     )
+
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text("Discard this draft?") },
+            text = { Text("The details you entered will be lost.") },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text("Discard", color = ErrorRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscard = false }) { Text("Keep Editing") }
+            }
+        )
+    }
 }

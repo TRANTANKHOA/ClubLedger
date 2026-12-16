@@ -177,8 +177,10 @@ fun ClubLedgerApp(viewModel: ClubViewModel, deepLinkJoinCode: String? = null) {
                             )
                         },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = PrimaryGreen,
-                            selectedTextColor = PrimaryGreen,
+                            // colorScheme.primary is theme-aware (dark = lighter
+                            // teal) — the fixed PrimaryGreen read as dim-on-dark.
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer
                         ),
                         modifier = Modifier.testTag("nav_item_${screen.route}")
@@ -186,7 +188,15 @@ fun ClubLedgerApp(viewModel: ClubViewModel, deepLinkJoinCode: String? = null) {
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
     ) { innerPadding ->
         Box(
             modifier = Modifier

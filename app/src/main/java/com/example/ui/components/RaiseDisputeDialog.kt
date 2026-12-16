@@ -41,6 +41,13 @@ fun RaiseDisputeDialog(
     var categoryDropdownExpanded by remember { mutableStateOf(false) }
     // Double-submit guard — see SubmitPaymentDialog (CL-09).
     var submitted by remember { mutableStateOf(false) }
+    // CL-11: never silently drop typed input — confirm before discarding.
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val hasDraft = description.isNotBlank() || title != initialTitle ||
+        (requestedAmountText.isNotEmpty() && (requestedAmountText.toDoubleOrNull() ?: 0.0) != initialRequestedAmount)
+    fun guardedDismiss() {
+        if (hasDraft) confirmDiscard = true else onDismiss()
+    }
 
     val categories = listOf(
         "INVOICE_OVERCHARGE" to "Invoice / Session Overcharge",
@@ -51,7 +58,7 @@ fun RaiseDisputeDialog(
     )
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { guardedDismiss() },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.HelpCenter, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(24.dp))
@@ -200,9 +207,26 @@ fun RaiseDisputeDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = { guardedDismiss() }) {
                 Text("Cancel")
             }
         }
     )
+
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text("Discard this draft?") },
+            text = { Text("The details you entered will be lost.") },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text("Discard", color = ErrorRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscard = false }) { Text("Keep Editing") }
+            }
+        )
+    }
 }
+

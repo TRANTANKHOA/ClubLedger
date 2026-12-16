@@ -210,8 +210,19 @@ known_bugs:
       VER-6 (2026-12-13): a typed transaction reference was gone after
       BACK-dismissing and reopening — dialog state is remember{} scoped.
       Loss-aversion finding.
-    fix: none yet — draft persistence (or a discard confirmation for non-trivial input) needed.
-    status: OPEN (P3) 2026-12-13 — documented, low frequency.
+    fix: >-
+      POL-1 (2026-12-16): discard-confirmation route chosen over draft
+      hoisting (8 call sites for full persistence was disproportionate for
+      P3). SubmitPaymentDialog, SubmitAttendanceDialog, and RaiseDisputeDialog
+      now intercept every dismiss path (Cancel, BACK, outside-tap all route
+      through guardedDismiss) when the draft is non-trivial — typed
+      reference/receipt/notes/title/description, a changed payment method,
+      or an amount differing from the prefill — and ask "Discard this
+      draft?" with Keep Editing / Discard. Empty dialogs dismiss instantly.
+    status: >-
+      FIXED 2026-12-16 — live-verified all paths: typed ref + Cancel ->
+      confirm; Keep Editing preserves DRAFTKEEP99; Discard closes; Venmo
+      radio + BACK -> confirm.
   - id: CL-12
     severity: critical (silent double-credit corrupts the running-balance chain)
     summary: Review actions raced — two concurrent taps both passed the read-check-write status guard

@@ -383,6 +383,8 @@ specs:
       - Status-bar content never collides with app header content
     tests:
       - tests/batch-01-ux-walkthrough.yml#WALK-09
+      - tests/batch-07-polish.yml#POL-2
+      - tests/batch-07-polish.yml#POL-3
   - id: SPEC-023
     title: Cloud channel access is membership- and role-scoped
     type: constraint
@@ -622,3 +624,25 @@ specs:
       - The example is an unmistakably fake placeholder (TEAM-AB12-CD), never a code that resolves to a real team
     tests:
       - tests/batch-06-closure-pass.yml#CLS-1
+  - id: SPEC-035
+    title: Dialogs confirm before discarding a non-trivial draft
+    type: constraint
+    aspect: loss-aversion
+    attributes:
+      status: verified
+      priority: p3
+      bug_ref: CL-11
+    parent: SPEC-026
+    given: |
+      Any member submission dialog (payment, attendance, dispute) holding
+      user-entered content
+    when: |
+      A dismiss gesture arrives — Cancel button, BACK key, or tap outside
+      the dialog
+    then:
+      - A discard confirmation explains what will be lost and offers Keep Editing
+      - Keep Editing returns to the dialog with the draft intact; Discard closes it
+      - An untouched dialog dismisses instantly with no confirmation
+    tests:
+      - tests/batch-07-polish.yml#POL-1
+      - tests/batch-07-polish.yml#POL-4

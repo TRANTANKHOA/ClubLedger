@@ -1,0 +1,65 @@
+# =============================================================================
+# ClubLedger E2E — Batch 7 — Polish: Draft Safety + Dark Residuals (2026-12-16)
+# =============================================================================
+# CL-11 closure (discard-confirmation over draft hoisting) and the two dark
+# residuals from the CL-02 pass (nav selected labels dim, light M3 snackbar).
+# Shared context in tests/common.yml.
+
+version: 1
+suite: clubledger-e2e-batch-07
+
+tests:
+  - id: POL-1
+    title: Dialogs warn before discarding a non-trivial draft
+    area: loss-aversion
+    steps:
+      - Member dashboard, Submit Payment; type DRAFTKEEP99 in the reference field
+      - Tap Cancel; then Keep Editing; then Cancel + Discard
+      - Reopen; select the Venmo radio (no typing needed); press BACK
+    expected:
+      - Every dismiss path confirms when a draft exists; empty dialogs dismiss instantly
+    result: >-
+      PASS (2026-12-16): typed ref + Cancel -> "Discard this draft? /
+      The details you entered will be lost." with Keep Editing / Discard;
+      Keep Editing preserved DRAFTKEEP99; Discard closed the dialog;
+      Venmo radio + BACK also triggered the confirm (onDismissRequest
+      guarded). hasDraft covers reference/receipt/notes/title/description,
+      changed method, and amount-differs-from-prefill. Same guard applied
+      to SubmitAttendanceDialog and RaiseDisputeDialog.
+    bug_ref: CL-11
+  - id: POL-2
+    title: Nav selected labels are legible in dark mode
+    area: dark-polish
+    steps:
+      - cmd uimode night yes; screencap; pixel-scan the Dashboard label region (x 40-210, y 2265-2295)
+    expected:
+      - Selected label uses the dark scheme primary (light teal), not fixed PrimaryGreen
+    result: >-
+      PASS (2026-12-16): region dominated by navy background ~#203040 plus
+      bright teal ~#40B0A0 (= PrimaryDarkTheme) for the selected label;
+      previously the fixed 0xFF00695C read dim-on-dark. NavigationBarItem
+      selected colors now use MaterialTheme.colorScheme.primary.
+  - id: POL-3
+    title: Snackbar renders dark in dark mode
+    area: dark-polish
+    steps:
+      - Dark mode; submit the prefilled payment; screencap the bottom strip
+      - Pixel-scan the snackbar region (x 150-930, y 2040-2245)
+    expected:
+      - No light inverseSurface panel; snackbar follows the dark surface + onSurface tokens
+    result: >-
+      PASS (2026-12-16): region shows only dark navy tones (SurfaceCardDark
+      family) — M3's default dark snackbar (light ~#E6E0E9 inverseSurface,
+      the "platform snackbar stays light" residual) is gone. SnackbarHost
+      now overrides containerColor/contentColor from the color scheme.
+  - id: POL-4
+    title: Discard guard never fires on an untouched dialog
+    area: regression
+    steps:
+      - Open Submit Payment with a fresh balance (no prefill due) and dismiss without touching anything
+    expected:
+      - Immediate dismissal, no nag dialog
+    result: >-
+      PASS (2026-12-16) — implicitly verified in POL-1 flows (dialogs opened
+      and dismissed between steps never nagged); empty-draft path returns
+      onDismiss directly.

@@ -406,11 +406,17 @@ fun SubmitAttendanceDialog(
     var dayOffset by remember { mutableStateOf(0) } // 0 = today, -1 = yesterday, etc.
     // Double-submit guard — see SubmitPaymentDialog (CL-09).
     var submitted by remember { mutableStateOf(false) }
+    // CL-11: never silently drop typed input — confirm before discarding.
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val hasDraft = notes.isNotBlank() || dayOffset != 0
+    fun guardedDismiss() {
+        if (hasDraft) confirmDiscard = true else onDismiss()
+    }
 
     val sessionTypes = SessionTypes.ALL
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { guardedDismiss() },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.SportsScore, contentDescription = null, tint = PrimaryGreen)
@@ -534,9 +540,26 @@ fun SubmitAttendanceDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = { guardedDismiss() }) {
                 Text("Cancel")
             }
         }
     )
+
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text("Discard this draft?") },
+            text = { Text("The details you entered will be lost.") },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text("Discard", color = ErrorRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscard = false }) { Text("Keep Editing") }
+            }
+        )
+    }
 }
+
