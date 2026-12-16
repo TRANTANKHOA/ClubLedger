@@ -224,7 +224,7 @@ def render_ledger_v2(pigment, seed):
         L = rnd.uniform(30, 96)          # 5-16 css px
         ang = rnd.uniform(0, 2 * math.pi)
         curl = rnd.uniform(-0.6, 0.6)
-        a = 3 + (rnd.random() ** 2) * 7  # 3..10, triangular
+        a = 2 + (rnd.random() ** 2) * 6  # 2..8, triangular — light tan flecks
         steps = int(L)
         for s in range(steps):
             t = s / max(steps - 1, 1)
@@ -269,7 +269,7 @@ def render_ledger_v2(pigment, seed):
             for dy in range(SS):
                 for dx in range(SS):
                     v = px[(y * SS + dy) * W + x * SS + dx]
-                    if v > 14:
+                    if v > 12:
                         v = 14
                     s += v
             out[y * N + x] = s // (SS * SS)
@@ -290,10 +290,10 @@ def render_ledger_v2(pigment, seed):
 def main():
     nodpi = ROOT / "app/src/main/res/drawable-nodpi"
     nodpi.mkdir(parents=True, exist_ok=True)
-    write_png(nodpi / "tex_ledger.png", render_ledger_v2((0x0F, 0x17, 0x2A), SEED_DARK))
-    write_png(nodpi / "tex_ledger_light.png", render_ledger_v2((0xE2, 0xE8, 0xF0), SEED_LIGHT))
+    write_png(nodpi / "tex_ledger.png", render_ledger_v2((0xA0, 0x8C, 0x68), SEED_DARK))
+    write_png(nodpi / "tex_ledger_light.png", render_ledger_v2((0xE8, 0xDF, 0xC9), SEED_LIGHT))
     # docs site is light-only: serve the dark-pigment tile
-    write_png(ROOT / "docs/tex_ledger.png", render_ledger_v2((0x0F, 0x17, 0x2A), SEED_DARK))
+    write_png(ROOT / "docs/tex_ledger.png", render_ledger_v2((0xA0, 0x8C, 0x68), SEED_DARK))
     for old in [nodpi / "tex_travertine.png", nodpi / "tex_travertine_light.png", ROOT / "docs/tex_travertine.png"]:
         if old.exists():
             old.unlink()

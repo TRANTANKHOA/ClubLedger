@@ -76,16 +76,18 @@ val ErrorContainer get() = if (isDark.value) ErrorContainerDark else ErrorContai
 val InfoBlue get() = if (isDark.value) InfoBlueDark else InfoBlueLight
 val InfoContainer get() = if (isDark.value) InfoContainerDark else InfoContainerLight
 
-// Neutrals & Backgrounds
-val SurfaceLightLight = Color(0xFFF8FAFC)
+// Neutrals & Backgrounds — light theme sits on milky-yellow ledger paper:
+// warm cream surface (not cool slate), tan grain, warm-grey secondary text
+// (slate-500 fails 4.5:1 on cream; #5F6C7B clears it at 4.83:1).
+val SurfaceLightLight = Color(0xFFF8F3E3)
 val SurfaceCardLight = Color(0xFFFFFFFF)
-val SurfaceBorderLight = Color(0xFFE2E8F0)
+val SurfaceBorderLight = Color(0xFFE6DFCC)
 val TextPrimaryLight = Color(0xFF0F172A)
-val TextSecondaryLight = Color(0xFF64748B)
+val TextSecondaryLight = Color(0xFF5F6C7B)
 // WCAG: slate-400 (the old muted) is 2.45:1 on the light surface — nothing
 // between slate-400 and slate-500 clears 4.5:1, so muted renders at the
 // secondary value; visual hierarchy comes from size/weight at call sites.
-val TextMutedLight = Color(0xFF64748B)
+val TextMutedLight = Color(0xFF5F6C7B)
 val SurfaceLight get() = if (isDark.value) SurfaceDark else SurfaceLightLight
 val SurfaceCard get() = if (isDark.value) SurfaceCardDark else SurfaceCardLight
 val SurfaceBorder get() = if (isDark.value) SurfaceBorderDark else SurfaceBorderLight
@@ -96,7 +98,7 @@ val TextMuted get() = if (isDark.value) TextMutedDark else TextMutedLight
 // Accents on navy/dark surfaces (used in both light and dark themes)
 val TextOnDark = Color(0xFFCBD5E1)
 val SuccessOnDark = Color(0xFF86EFAC)
-val SurfaceAltLight = Color(0xFFF1F5F9)
+val SurfaceAltLight = Color(0xFFF2ECDC)
 val SurfaceAltDark = Color(0xFF263449)
 val SurfaceAlt get() = if (isDark.value) SurfaceAltDark else SurfaceAltLight
 

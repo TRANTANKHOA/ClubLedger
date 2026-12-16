@@ -24,14 +24,14 @@
   --rose-bg: #FEE2E2;
   --purple: #1D4ED8;
   --purple-bg: #DBEAFE;
-  --bg: #F8FAFC;
+  --bg: #F8F3E3;
   --card-bg: #FFFFFF;
   --sidebar-bg: #0F172A;
   --sidebar-text: #94A3B8;
   --sidebar-active: #4DB6AC;
   --text-main: #0F172A;
-  --text-muted: #64748B;
-  --border: #E2E8F0;
+  --text-muted: #5F6C7B;
+  --border: #E6DFCC;
   --border-dark: #334155;
   --radius: 14px;
   --radius-sm: 8px;
@@ -367,7 +367,7 @@ main {
 }
 
 .feature-card {
-  background: #F8FAFC;
+  background: #F8F3E3;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 20px;
@@ -450,7 +450,7 @@ table {
 }
 
 thead {
-  background: #F1F5F9;
+  background: #F2ECDC;
   color: var(--navy-dark);
   font-weight: 700;
 }
@@ -465,7 +465,7 @@ tr:last-child td {
 }
 
 tbody tr:hover {
-  background-color: #F8FAFC;
+  background-color: #F8F3E3;
 }
 
 .code-tag {

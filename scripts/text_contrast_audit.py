@@ -22,10 +22,10 @@ PAIRS = [
     ("L on-primary-container pair", "#003830", "#E0F2F1", 4.5),
     ("L on-secondary-container pair", "#0F172A", "#E8EEF5", 4.5),
     ("L on-gold-container pair", "#78350F", "#FEF3C7", 4.5),
-    ("L text-primary on surface", "#0F172A", "#F8FAFC", 4.5),
+    ("L text-primary on surface", "#0F172A", "#F8F3E3", 4.5),
     ("L text-primary on card", "#0F172A", "#FFFFFF", 4.5),
-    ("L text-secondary on surface", "#64748B", "#F8FAFC", 4.5),
-    ("L text-muted on surface", "#64748B", "#F8FAFC", 4.5),
+    ("L text-secondary on surface", "#5F6C7B", "#F8F3E3", 4.5),
+    ("L text-muted on surface", "#5F6C7B", "#F8F3E3", 4.5),
     ("L ink-navy on card", "#0A2540", "#FFFFFF", 4.5),
     ("L white on primary-green (btn)", "#FFFFFF", "#00695C", 4.5),
     ("L white on secondary-navy (btn)", "#FFFFFF", "#0A2540", 4.5),
@@ -58,7 +58,7 @@ PAIRS = [
     ("D info on container", "#93C5FD", "#172554", 4.5),
     ("D info as text on surface", "#93C5FD", "#0F172A", 4.5),
     # ---- docs-site tokens (styles.css mirrors these) ----
-    ("web text-muted on bg", "#64748B", "#F8FAFC", 4.5),
+    ("web text-muted on bg", "#5F6C7B", "#F8F3E3", 4.5),
     ("web sidebar-text on sidebar", "#94A3B8", "#0F172A", 4.5),
 ]
 

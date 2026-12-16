@@ -7,7 +7,7 @@
   <meta name="description" content="ClubLedger 5-layer distributed defense: anti-DDoS, device attestation (Firebase App Check with reCAPTCHA), Sybil & invite-code rate limiting, zero-trust cloud ACLs, and financial denial-of-wallet mitigation." />
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" type="image/png" href="favicon.png">
-  <meta name="theme-color" content="#F8FAFC">
+  <meta name="theme-color" content="#F8F3E3">
 </head>
 <body>
 
@@ -155,10 +155,10 @@
             Volumetric attack vectors (SYN floods, UDP amplification, Layer 7 HTTP request storms) are absorbed at the global Anycast edge network (Google Cloud Armor / Cloudflare Edge / AWS Shield) before reaching application compute or triggering Firestore document read billing meters. Unauthenticated edge filtering inspects TLS fingerprints and geographical traffic anomalies.
           </p>
           <div class="grid-2" style="margin-top: 12px; margin-bottom: 0;">
-            <div style="background: #F8FAFC; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.82rem;">
+            <div style="background: #F8F3E3; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.82rem;">
               <b>🔥 Firebase / GCP:</b> Automatically proxied by Google Global Anycast Edge & Google Cloud Armor DDoS protection.
             </div>
-            <div style="background: #F8FAFC; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.82rem;">
+            <div style="background: #F8F3E3; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.82rem;">
               <b>🛠️ Self-Hosted / Ktor:</b> Fronted by Cloudflare Reverse Proxy with Nginx <code>limit_req_zone</code> and Fail2Ban kernel blocks.
             </div>
           </div>
@@ -256,15 +256,15 @@
             Malicious bot swarms can induce "Denial of Wallet" by firing millions of repeated read requests against pay-per-read NoSQL databases. ClubLedger guards against financial depletion through three shields:
           </p>
           <div class="grid-3" style="margin-top: 12px; margin-bottom: 0;">
-            <div style="background: #F8FAFC; padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+            <div style="background: #F8F3E3; padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
               <h5 style="font-size: 0.88rem; color: var(--navy-dark); margin-bottom: 4px;">🗄️ Offline-First Caching</h5>
               <p style="font-size: 0.8rem; color: var(--text-muted);">Local Room SQLite database serves all UI queries. Remote reads only execute on deliberate sync triggers or cache misses.</p>
             </div>
-            <div style="background: #F8FAFC; padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+            <div style="background: #F8F3E3; padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
               <h5 style="font-size: 0.88rem; color: var(--navy-dark); margin-bottom: 4px;">⏱️ Reactive Debouncing</h5>
               <p style="font-size: 0.8rem; color: var(--text-muted);">The invite-code search in <code>JoinTeamWithLinkDialog</code> debounces keystrokes by 300ms (<code>LaunchedEffect</code> + <code>delay</code>): only a settled code fires the lookup — one rate-limited query per entry instead of one per character.</p>
             </div>
-            <div style="background: #F8FAFC; padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+            <div style="background: #F8F3E3; padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
               <h5 style="font-size: 0.88rem; color: var(--navy-dark); margin-bottom: 4px;">🛑 Budget Circuit Breakers</h5>
               <p style="font-size: 0.8rem; color: var(--text-muted);">Google Cloud billing alerts with Pub/Sub Cloud Functions automatically disable billing or cap API thresholds upon budget overrun.</p>
             </div>
