@@ -132,7 +132,7 @@ fun JoinTeamWithLinkDialog(
                         submitError = null
                     },
                     label = { Text("Team Join Link or Invite Code") },
-                    placeholder = { Text("e.g. RIVERSIDE-26 or https://clubledger.app/join?team=...") },
+                    placeholder = { Text("e.g. TEAM-AB12-CD or https://clubledger.app/join?team=...") },
                     leadingIcon = {
                         Icon(Icons.Default.Link, contentDescription = null, tint = PrimaryGreen)
                     },
@@ -191,7 +191,10 @@ fun JoinTeamWithLinkDialog(
                             Icon(Icons.Default.Info, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Code/Link not recognized yet. Try e.g. RIVERSIDE-26",
+                                // CL-18: never hint a REAL team's code — invite
+                                // codes are capability tokens; the example must
+                                // be unmistakably fake.
+                                text = "Code/Link not recognized. Ask your captain for the invite code, e.g. TEAM-AB12-CD",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = WarningAmber
                             )

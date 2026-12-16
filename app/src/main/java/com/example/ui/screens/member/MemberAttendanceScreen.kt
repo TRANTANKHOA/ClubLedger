@@ -62,7 +62,7 @@ fun MemberAttendanceScreen(
                 onClick = { showSubmitDialog = true },
                 containerColor = PrimaryGreen,
                 contentColor = Color.White,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                icon = { Icon(Icons.Default.Add, contentDescription = "Log attendance") }, // CL-16
                 text = { Text("Log Attendance") },
                 modifier = Modifier.testTag("log_attendance_fab")
             )

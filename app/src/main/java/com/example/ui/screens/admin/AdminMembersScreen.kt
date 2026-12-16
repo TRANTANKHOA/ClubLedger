@@ -106,7 +106,7 @@ fun AdminMembersScreen(
                     onClick = { showRegisterMemberDialog = true },
                     containerColor = PrimaryGreen,
                     contentColor = Color.White,
-                    icon = { Icon(Icons.Default.PersonAdd, contentDescription = null) },
+                    icon = { Icon(Icons.Default.PersonAdd, contentDescription = "Register member") }, // CL-16
                     text = { Text("Register Member") },
                     modifier = Modifier.testTag("register_member_fab")
                 )

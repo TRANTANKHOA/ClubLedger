@@ -289,8 +289,25 @@ known_bugs:
       Scaffold FAB slot semantics merge. This is how the FABs evaded every
       earlier batch's dump-driven checks. If the a11y tree really omits them,
       TalkBack users cannot reach the primary declare/submit actions.
-    fix: none yet — needs a manual TalkBack pass to separate "dump-only artifact" from a real a11y bug.
-    status: OPEN (P2 if TalkBack-confirmed; automation workaround = screenshot+crop to locate).
+    fix: >-
+      Root-caused 2026-12-16: the FAB IS in the a11y tree (a bounds-region
+      node scan found it — NAF=true, text="", content-desc="") — clickable
+      and focusable but COMPLETELY UNLABELED. M3's two-slot
+      ExtendedFloatingActionButton(icon=, text=) never surfaces its Text
+      label into semantics on this material3 version. Fix: contentDescription
+      on the FAB's Icon (the same pattern the AdminMembers SmallFABs already
+      used and that surfaces correctly) — applied to all four ExtendedFABs
+      (Declare Cost Item, Submit Payment, Log Attendance, Register Member).
+      NOTE: a Modifier.semantics wrapper on the FAB's modifier chain does
+      NOT work — it creates a separate non-clickable sibling node; the label
+      must live inside the FAB's subtree (i.e. on the icon).
+    status: >-
+      FIXED 2026-12-16 — verified live: uiautomator dump now contains
+      "Declare cost item" (icon node inside the FAB region) and "Submit
+      payment" on the member Payments screen. TalkBack announces the action
+      via the icon node; double-tap activates the focused clickable
+      ancestor. The dump-locator workaround (fab_locate_recipe) is now
+      only needed for text-grepping automation.
   - id: CL-17
     severity: major (ghost tap approves/rejects the WRONG queue row)
     summary: Approving a queue row shifts the next row up under a double-tap's second tap
@@ -316,8 +333,12 @@ known_bugs:
       recognized yet. Try e.g. RIVERSIDE-26" — the example is a REAL seeded
       team's invite code. Codes are unguessable capability tokens; an error
       hint that names one degrades them to knowledge any applicant has.
-    fix: none yet — hint should use a clearly fake placeholder (e.g. TEAM-AB12-CD).
-    status: OPEN (P3).
+    fix: >-
+      Both leak sites replaced 2026-12-16 — the validation error now reads
+      "Ask your captain for the invite code, e.g. TEAM-AB12-CD" and the
+      field placeholder uses the same fake example. (Sweep found exactly two
+      user-facing sites; the seed data and an entity comment are not UI.)
+    status: FIXED 2026-12-16.
 # =============================================================================
 # Hard-won automation lessons (this session's additions; LivePulse's list at
 # ~/plutusoft/livepoll/tests/common.yml automation_notes still applies where

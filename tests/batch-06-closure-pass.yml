@@ -1,0 +1,59 @@
+# =============================================================================
+# ClubLedger E2E — Batch 6 — Closure Pass: a11y Labels + Capability Hygiene (2026-12-16)
+# =============================================================================
+# Closes the two findings batch-05 left open: the unlabeled-FAB accessibility
+# bug (CL-16, root-caused via on-device XML node inspection + TalkBack) and
+# the real-code join hint (CL-18). Shared context in tests/common.yml.
+
+version: 1
+suite: clubledger-e2e-batch-06
+
+tests:
+  - id: CLS-1
+    title: Join-dialog error and placeholder never name a real invite code
+    area: security-hygiene
+    steps:
+      - Member header Join Team; enter a garbage code
+      - Read the validation error; read the empty-field placeholder
+    expected:
+      - Any example code shown is unmistakably fake
+    result: >-
+      FIXED (2026-12-16): both the error ("Ask your captain for the invite
+      code, e.g. TEAM-AB12-CD") and the placeholder now use the fake
+      TEAM-AB12-CD example; grep sweep found no other user-facing sites.
+    bug_ref: CL-18
+  - id: CLS-2
+    title: ExtendedFABs announce their action to screen readers
+    area: accessibility
+    steps:
+      - On-device uiautomator dump to a FILE (no pipe truncation), grep for FAB labels
+      - Bounds-region node scan of the dump XML for the FAB's actual nodes
+      - Enable TalkBack (pm-confirmed bound service), then disable for navigation
+    expected:
+      - Every ExtendedFloatingActionButton exposes its action as an accessible label
+    result: >-
+      FAIL first probe (2026-12-16): "Declare Cost Item"/"Submit Payment"
+      absent from every dump — then a bounds-region XML scan FOUND the FAB
+      nodes: clickable+focusable but NAF=true, text="", content-desc="" —
+      M3's two-slot ExtendedFAB never surfaces its Text label into
+      semantics. TalkBack would announce an unlabeled button. First fix
+      attempt (Modifier.semantics wrapper on the FAB modifier) created a
+      separate non-clickable sibling — rejected; final fix = contentDescription
+      on the FAB icon (the AdminMembers SmallFAB pattern). Verified live:
+      dump now contains "Declare cost item" (icon node in the FAB region)
+      and "Submit payment"; all four ExtendedFABs patched.
+    bug_ref: CL-16
+  - id: CLS-3
+    title: TalkBack hands-free verification (manual pass)
+    area: accessibility
+    steps:
+      - Enable TalkBack; linear-navigate the admin Budgets and member Payments screens; listen for the FAB announcement
+    expected:
+      - FAB actions are spoken; double-tap activates them
+    result: >-
+      PENDING HUMAN PASS (2026-12-16) — the emulator is headless: TalkBack
+      binds and speaks (audio-focus logs) but its focus rectangle is not
+      captured by screencap and utterances are not logged at default
+      verbosity, so ear-free automation cannot confirm the spoken text.
+      Structural evidence (labeled node inside the clickable region) is in
+      place; one manual listen closes this fully.

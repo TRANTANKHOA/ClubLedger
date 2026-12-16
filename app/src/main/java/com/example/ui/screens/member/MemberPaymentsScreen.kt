@@ -60,7 +60,7 @@ fun MemberPaymentsScreen(
                 onClick = { showSubmitPaymentDialog = true },
                 containerColor = PrimaryGreen,
                 contentColor = Color.White,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                icon = { Icon(Icons.Default.Add, contentDescription = "Submit payment") }, // CL-16
                 text = { Text("Submit Payment") },
                 modifier = Modifier.testTag("submit_payment_fab")
             )

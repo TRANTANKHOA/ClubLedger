@@ -517,8 +517,7 @@ specs:
       priority: p1
       bug_ref: CL-13
     parent: SPEC-005
-    given: |
-      An admin budget with at least one approved in-period attendance record
+    given: An admin budget with at least one approved in-period attendance record
     when: |
       Generate Invoice & Proportional Allocation is tapped twice in rapid
       succession (or any second generation is attempted for the same budget)
@@ -557,8 +556,7 @@ specs:
       priority: p1
       bug_ref: CL-12
     parent: SPEC-010
-    given: |
-      An OPEN dispute with a credit-eligible resolution proposed
+    given: An OPEN dispute with a credit-eligible resolution proposed
     when: |
       Two rapid confirms interleave (double-tap on the resolve dialog or a racing
       second reviewer)
@@ -575,8 +573,7 @@ specs:
       status: verified
       priority: p2
       bug_ref: CL-17
-    given: |
-      An approvals queue listing two or more PENDING rows
+    given: An approvals queue listing two or more PENDING rows
     when: |
       A double-tap lands on one row's action button — the first tap removes the
       decided row and the list shifts the next row up under the second tap
@@ -585,3 +582,43 @@ specs:
       - Exactly one row receives a terminal decision; the row that shifted up is untouched
     tests:
       - tests/batch-05-integrity-hunt.yml#INT-5
+  - id: SPEC-033
+    title: Extended FABs announce their action to screen readers
+    type: constraint
+    aspect: accessibility
+    attributes:
+      status: verified
+      priority: p2
+      bug_ref: CL-16
+    given: |
+      Any screen whose primary create action is a Material3 two-slot
+      ExtendedFloatingActionButton (declare cost, submit payment, log
+      attendance, register member)
+    when: |
+      A screen reader or a11y dump asks the FAB what it does (the two-slot FAB
+      never surfaces its Text label into semantics on this material3
+      version)
+    then:
+      - The FAB subtree exposes its action as a content description (on the icon), readable and activatable by screen readers
+      - No primary action on any screen is an unlabeled (NAF) clickable
+    tests:
+      - tests/batch-06-closure-pass.yml#CLS-2
+  - id: SPEC-034
+    title: Join-dialog examples never name real invite codes
+    type: constraint
+    aspect: security
+    attributes:
+      status: verified
+      priority: p3
+      bug_ref: CL-18
+    parent: SPEC-025
+    given: |
+      A join-team dialog shown to an applicant who entered an
+      unrecognized code
+    when: |
+      The validation error or field placeholder suggests an example invite
+      code
+    then:
+      - The example is an unmistakably fake placeholder (TEAM-AB12-CD), never a code that resolves to a real team
+    tests:
+      - tests/batch-06-closure-pass.yml#CLS-1

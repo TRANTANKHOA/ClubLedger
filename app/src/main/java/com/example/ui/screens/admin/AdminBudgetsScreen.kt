@@ -67,7 +67,7 @@ fun AdminBudgetsScreen(
                 onClick = { showCreateBudgetDialog = true },
                 containerColor = PrimaryGreen,
                 contentColor = Color.White,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                icon = { Icon(Icons.Default.Add, contentDescription = "Declare cost item") }, // CL-16: M3 two-slot FAB never surfaces the Text label — the icon desc carries it
                 text = { Text("Declare Cost Item") },
                 modifier = Modifier.testTag("create_budget_fab")
             )
