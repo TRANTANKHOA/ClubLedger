@@ -38,6 +38,12 @@ jobs:
         with:
           path: '_site'
 
+      # The artifact-list API is eventually consistent: with zero gap the
+      # deploy step has queried 0.7s after upload-finalize and found nothing
+      # (hit twice on aadbeaf, 2026-12-16). Give propagation a moment.
+      - name: Wait for artifact propagation
+        run: sleep 10
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
