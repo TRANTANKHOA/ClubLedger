@@ -18,8 +18,8 @@ specs:
       - A member with zero approved attendance is allocated $0.00 (fair-share exemption)
       - Session counts and percentages are reported per member alongside the amount
     tests:
-      - app/src/test/java/com/example/domain/CostAllocationEngineTest.kt
-      - app/src/test/java/com/example/data/repository/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/domain/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationEngineTest.kt
       - tests/batch-01-ux-walkthrough.yml#WALK-04
   - id: SPEC-002
     title: Rounded allocations always conserve the budget total
@@ -40,7 +40,7 @@ specs:
       - A rounded-up overshoot is clawed back from the first member as a negative residual
       - A zero-total budget still reports each member's session-share percentage
     tests:
-      - app/src/test/java/com/example/domain/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/domain/CostAllocationEngineTest.kt
   - id: SPEC-003
     title: Only approved in-period attendance counts toward allocation
     type: behavior
@@ -58,7 +58,7 @@ specs:
       - Only APPROVED attendance rows within the budget's period month feed the allocation
       - Recalculation after a late approval rebalances shares without double billing any member
     tests:
-      - app/src/test/java/com/example/data/repository/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationEngineTest.kt
   - id: SPEC-004
     title: Allocation refuses unapprovable inputs with clear errors
     type: constraint
@@ -75,7 +75,7 @@ specs:
       - The operation fails with a clear error instead of allocating anything
       - No ledger entries are written for the failed attempt
     tests:
-      - app/src/test/java/com/example/data/repository/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationEngineTest.kt
   - id: SPEC-005
     title: Invoice allocation posts a negative debit to each member ledger
     type: behavior
@@ -91,7 +91,7 @@ specs:
       - Each member receives one INVOICE_DEBIT ledger entry with a negative amount
       - Each entry records the running balance after the debit
     tests:
-      - app/src/test/java/com/example/data/repository/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationEngineTest.kt
   - id: SPEC-006
     title: Approved payments credit the running balance
     type: behavior
@@ -109,7 +109,7 @@ specs:
       - A PAYMENT_CREDIT ledger entry is appended with a positive amount and the reference note in its description
       - The running balance reflects the credit stacked on the prior balance (e.g. -480 + 500 = +20)
     tests:
-      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
       - tests/batch-01-ux-walkthrough.yml#WALK-03
   - id: SPEC-007
     title: Rejected payments never touch the ledger
@@ -126,7 +126,7 @@ specs:
       - The payment status becomes REJECTED with the review reason recorded
       - No ledger entry is created and the member's balance is unchanged
     tests:
-      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
   - id: SPEC-008
     title: Manual adjustments follow sign conventions and append immutable history
     type: behavior
@@ -143,7 +143,7 @@ specs:
       - Each adjustment appends a MANUAL_ADJUSTMENT entry and never rewrites prior entries
       - The description records the category and reason (e.g. "[PENALTY] Late no-show fine")
     tests:
-      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
   - id: SPEC-009
     title: Payment requests debit every targeted member exactly once
     type: behavior
@@ -159,7 +159,7 @@ specs:
       - Each targeted member receives exactly one PAYMENT_REQUEST debit entry
       - Every entry's description carries the request title for traceability
     tests:
-      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
   - id: SPEC-010
     title: Dispute resolution credits or explains, never both
     type: behavior
@@ -174,7 +174,7 @@ specs:
       - CREDIT_AND_RESOLVE marks the dispute RESOLVED_CREDITED and appends one REFUND entry tagged DISPUTE_RESOLUTION
       - EXPLAIN_AND_RESOLVE marks the dispute RESOLVED_EXPLAINED and writes no ledger entry
     tests:
-      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
   - id: SPEC-011
     title: Role hierarchy is a strict superset scoped to led teams
     type: behavior
@@ -193,7 +193,7 @@ specs:
       - Captain/Coach access is granted for CAPTAIN or COACH roles but never for plain MEMBER
       - Role strings match case-insensitively and a null user is never granted anything
     tests:
-      - app/src/test/java/com/example/data/model/PermissionEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/model/PermissionEngineTest.kt
   - id: SPEC-012
     title: Role badges list every leadership post
     type: behavior
@@ -209,7 +209,7 @@ specs:
       - "A Global Admin captaining a team shows 'Club Admin (Captain: <team>)'"
       - A captain shows "Captain (<team>)" per led team, and ordinary players show "Team Player" or "Member"
     tests:
-      - app/src/test/java/com/example/data/model/PermissionEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/model/PermissionEngineTest.kt
   - id: SPEC-013
     title: v1 to v2 database migration preserves member data
     type: regression
@@ -230,7 +230,7 @@ specs:
       - Nullable new columns stay null and the database version marker reads 2
       - An empty v1 database migrates and accepts fresh v2 inserts
     tests:
-      - app/src/test/java/com/example/data/database/RoomMigrationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/database/RoomMigrationTest.kt
   - id: SPEC-014
     title: CSV exports emit documented headers with safe escaping
     type: behavior
@@ -247,7 +247,7 @@ specs:
       - Fields containing commas are quote-escaped so the column layout stays intact
       - Unknown entities fall back to a documented placeholder instead of crashing
     tests:
-      - app/src/test/java/com/example/data/repository/CsvGeneratorTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/CsvGeneratorTest.kt
   - id: SPEC-015
     title: Join deep links prefill the invite code safely
     type: behavior
@@ -264,7 +264,7 @@ specs:
       - The code is trimmed and url-encoded characters are decoded
       - Blank, missing, or non-join URIs yield null so the dialog stays closed
     tests:
-      - app/src/test/java/com/example/util/DeepLinksTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/util/DeepLinksTest.kt
   - id: SPEC-016
     title: Submissions are throttled by sliding-window rate limits
     type: constraint
@@ -281,7 +281,7 @@ specs:
       - Payment and attendance actions are tracked under independent keys, and concurrent callers never exceed the cap
       - A reset clears tracked timestamps and re-admits requests
     tests:
-      - app/src/test/java/com/example/util/SecurityDefenseHelperTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/util/SecurityDefenseHelperTest.kt
   - id: SPEC-017
     title: User input is sanitized and size-capped before persistence
     type: constraint
@@ -299,7 +299,7 @@ specs:
       - Payloads exceeding the byte cap (multibyte-aware) are rejected
       - Payment and attendance idempotency keys are deterministic compound keys
     tests:
-      - app/src/test/java/com/example/util/SecurityDefenseHelperTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/util/SecurityDefenseHelperTest.kt
   - id: SPEC-018
     title: Header controls are operable and inset-safe
     type: behavior
@@ -508,7 +508,7 @@ specs:
       - Exactly one ledger credit (or rejection) is written; the loser affects 0 rows and writes nothing
       - A reject arriving after an approve cannot orphan the credit — approve is final
     tests:
-      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
       - tests/batch-05-integrity-hunt.yml#INT-2
   - id: SPEC-029
     title: One invoice per budget enforced by the database schema
@@ -528,8 +528,8 @@ specs:
       - The losing insert fails with the friendly "already issued — use Recalculate" error, never replacing or orphaning the original
       - Member debits sum to the budget total exactly once
     tests:
-      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
-      - app/src/test/java/com/example/data/database/RoomMigrationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/database/RoomMigrationTest.kt
       - tests/batch-05-integrity-hunt.yml#INT-3
   - id: SPEC-030
     title: Ledger chronology is deterministic under same-millisecond writes
@@ -548,7 +548,7 @@ specs:
       - Latest resolves by insertion id (the running-balance chain order), never an arbitrary tie pick
       - The statement lists same-millisecond entries newest-insertion-first
     tests:
-      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
   - id: SPEC-031
     title: Dispute resolution is single-shot
     type: constraint
@@ -566,7 +566,7 @@ specs:
       - Only the first resolution wins the OPEN-to-resolved transition (conditional UPDATE)
       - The refund credit posts exactly once; the second confirm writes nothing
     tests:
-      - app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
   - id: SPEC-032
     title: A rapid double-tap decides exactly one queue row
     type: constraint

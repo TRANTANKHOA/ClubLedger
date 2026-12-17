@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-COLOR_KT = Path(__file__).resolve().parents[1] / "app/src/main/java/com/example/ui/theme/Color.kt"
+COLOR_KT = Path(__file__).resolve().parents[1] / "app/src/main/java/com/plutusoft/clubledger/ui/theme/Color.kt"
 
 # (label, fg, bg, min_ratio) — min 4.5 normal text, 3.0 large text.
 # Container pairs and text-on-surface are normal-text uses; solid accent

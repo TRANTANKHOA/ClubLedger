@@ -11,8 +11,8 @@ YELLOW='\033[1;33m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-PACKAGE_NAME="com.aistudio.clubledger.sports"
-MAIN_ACTIVITY="com.example.MainActivity"
+PACKAGE_NAME="com.plutusoft.clubledger"
+MAIN_ACTIVITY="com.plutusoft.clubledger.MainActivity"
 
 echo -e "${CYAN}${BOLD}⚽ Installing & Running ClubLedger on Android Target...${NC}\n"
 

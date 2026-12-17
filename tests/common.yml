@@ -19,8 +19,8 @@ environment:
     toolchain: headless brew SDK (/opt/homebrew/share/android-commandlinetools), JAVA_HOME=/opt/homebrew/opt/openjdk@21 for Gradle (JDK 17 keg fine for keytool)
     avd: livepoll_play36            # Pixel 8, Android 16, google_apis_playstore arm64-v8a (shared with LivePulse suite)
     launch: emulator -avd livepoll_play36 -no-snapshot-load -dns-server 8.8.8.8
-    app_package: com.aistudio.clubledger.sports
-    launch_component: com.aistudio.clubledger.sports/com.example.MainActivity   # namespace com.example != applicationId (pre-rename)
+    app_package: com.plutusoft.clubledger
+    launch_component: com.plutusoft.clubledger/com.plutusoft.clubledger.MainActivity   # namespace com.plutusoft.clubledger != applicationId (pre-rename)
   backend:
     mode: local-first Room (club_treasury_db) with OPTIONAL Firestore sync
     sync_channel_example: thunder-sports-club   # demo seed channel on Reports screen

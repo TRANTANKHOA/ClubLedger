@@ -5,7 +5,7 @@
 # invoice idempotency, schema migration, ordering determinism, export surface.
 # Spawned by code audit + closed by live double-tap reproduction. Shared
 # context in tests/common.yml. Companion JVM tests in
-# app/src/test/java/com/example/data/repository/LedgerCalculationTest.kt
+# app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
 # (CL-12/13/15) and RoomMigrationTest.kt (v2->v3).
 
 version: 1
