@@ -34,23 +34,39 @@ service cloud.firestore {
       return isAuthenticated() && clubOwner(clubId) == authUid();
     }
 
-    // Reserved for future per-user document ownership rules.
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+    // The registry is the server-side authority for WHO this device may
+    // write as (clubUserId) and WHAT it may write (role). Partitioned-sync
+    // rules key off these — never off doc payloads (DESIGN_PARTITIONED_SYNC).
+    function registryDoc(clubId) {
+      return get(/databases/$(database)/documents/clubs/$(clubId)/members/$(authUid()));
+    }
+
+    function registryRole(clubId) {
+      return registryDoc(clubId).data.role;
+    }
+
+    function registryClubUserId(clubId) {
+      return registryDoc(clubId).data.clubUserId;
+    }
+
+    function isClubAdmin(clubId) {
+      return isClubOwner(clubId)
+        || (isClubMember(clubId) && registryRole(clubId) == "ADMIN");
     }
 
     // ClubLedger Collections: /clubs/{clubId}/...
-    // Doc ids are Room row ids stored as strings. Access model (CL-06 fix):
-    //   - the club tree is readable/writable ONLY by registered members
+    // Doc ids are Room row ids stored as strings. Access model (CL-06 fix +
+    // partitioned sync):
+    //   - the club tree is readable ONLY by registered members
     //   - registration self-service: write members/{uid} presenting the
     //     club's joinCode; the vouched code is stored in the member doc and
     //     readable only by the member themselves and the owner
     //   - the founder creates the club doc with ownerUid = their uid and a
     //     generated joinCode; both are immutable afterwards
-    // Role-scoped writes (approval-only status transitions, ledger
-    // immutability) remain a documented follow-up — the app's full-state
-    // re-sync from every member device precludes them until the sync
-    // protocol is partitioned by writer.
+    //   - member devices may only CREATE their own still-pending records in
+    //     submissions/ (clubUserId must match the registry mapping); every
+    //     review, ledger, and master-data write lives in treasury/ and is
+    //     admin-only. Legacy collections are admin-write (migration path).
     match /clubs/{clubId} {
       // Club metadata: { clubId, ownerUid, joinCode, lastSyncedAt }
       allow get: if isClubMember(clubId) || isClubOwner(clubId);
@@ -92,86 +108,81 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Users sub-collection: { id: number, name: string, email: string, role: string, ... }
+      // ------------------------------------------------------------------
+      // Writer-scoped collections (partitioned sync).
+      //
+      // submissions/{docId}: member-originated records, CREATE-ONLY for the
+      // owning member. A submission must arrive still-pending and may only
+      // speak for the clubUserId the registry maps to the writer — a member
+      // can never forge a teammate's submission, never edit one after the
+      // fact (corrections go through the captain or a dispute), and never
+      // submit an already-approved/rejected record. Admins may update
+      // (review moves the record to treasury/) but never delete.
+      match /submissions/{docId} {
+        allow read: if isClubMember(clubId);
+        allow create: if isClubMember(clubId)
+          && request.resource.data.kind is string
+          && request.resource.data.kind in ["payment", "attendance", "dispute"]
+          && request.resource.data.clubUserId == registryClubUserId(clubId)
+          && request.resource.data.status == (request.resource.data.kind == "dispute" ? "OPEN" : "PENDING");
+        allow update: if isClubAdmin(clubId);
+        allow delete: if false;
+      }
+
+      // treasury/{docId}: budgets, invoices, ledger entries, review results
+      // (any status), master data — everything whose originating authority
+      // is the treasurer. Member devices READ here but never write; the
+      // ledger immutability promise is now actually enforceable.
+      match /treasury/{docId} {
+        allow read: if isClubMember(clubId);
+        allow create, update: if isClubAdmin(clubId);
+        allow delete: if false;
+      }
+
+      // ------------------------------------------------------------------
+      // Legacy collections (pre-partitioning paths). Admin-write so the
+      // owner device can re-push history into the new layout; members read
+      // only. The app no longer reads these once upgraded.
       match /users/{userId} {
         allow read: if isClubMember(clubId);
-        allow create, update: if isClubMember(clubId)
-          && request.resource.data.id is number
-          && request.resource.data.name is string
-          && request.resource.data.email is string
-          && request.resource.data.role is string;
+        allow create, update: if isClubAdmin(clubId);
         allow delete: if false;
       }
 
-      // Teams sub-collection: { id: number, name: string, sportType: string, ... }
       match /teams/{teamId} {
         allow read: if isClubMember(clubId);
-        allow create, update: if isClubMember(clubId)
-          && request.resource.data.id is number
-          && request.resource.data.name is string
-          && request.resource.data.sportType is string;
+        allow create, update: if isClubAdmin(clubId);
         allow delete: if false;
       }
 
-      // Attendances sub-collection: { userId: number, teamId: number, sessionDate: number,
-      //                               sessionType: string, status: string, ... }
       match /attendances/{attendanceId} {
         allow read: if isClubMember(clubId);
-        allow create, update: if isClubMember(clubId)
-          && request.resource.data.userId is number
-          && request.resource.data.teamId is number
-          && request.resource.data.sessionDate is number
-          && request.resource.data.sessionType is string
-          && request.resource.data.status is string;
-        // No delete: the sync surface (CloudSyncAdapter) only ever set()s;
-        // corrections are status changes, never record removal (SEC-F, CL-07).
+        allow create, update: if isClubAdmin(clubId);
         allow delete: if false;
       }
 
-      // Payments sub-collection: { userId: number, amount: number, paymentDate: number,
-      //                             paymentMethod: string, status: string, ... }
       match /payments/{paymentId} {
         allow read: if isClubMember(clubId);
-        allow create, update: if isClubMember(clubId)
-          && request.resource.data.userId is number
-          && request.resource.data.amount is number
-          && request.resource.data.paymentDate is number
-          && request.resource.data.paymentMethod is string
-          && request.resource.data.status is string;
-        // No delete: same as attendances (SEC-F, CL-07).
+        allow create, update: if isClubAdmin(clubId);
         allow delete: if false;
       }
 
-      // Budgets sub-collection: { teamId: number, totalAmount: number, title: string, status: string, ... }
       match /budgets/{budgetId} {
         allow read: if isClubMember(clubId);
-        allow create, update: if isClubMember(clubId)
-          && request.resource.data.teamId is number
-          && request.resource.data.totalAmount is number
-          && request.resource.data.title is string
-          && request.resource.data.status is string;
+        allow create, update: if isClubAdmin(clubId);
         allow delete: if false;
       }
 
-      // Ledger sub-collection: written by full re-sync via set(id), so update is
-      // required — treat as append-mostly; deletes are blocked.
-      // { userId: number, amount: number, runningBalanceAfter: number,
-      //   type: string, referenceType: string, createdAt: number, ... }
       match /ledger/{ledgerId} {
         allow read: if isClubMember(clubId);
-        allow create, update: if isClubMember(clubId)
-          && request.resource.data.userId is number
-          && request.resource.data.amount is number
-          && request.resource.data.runningBalanceAfter is number
-          && request.resource.data.type is string
-          && request.resource.data.referenceType is string
-          && request.resource.data.createdAt is number;
+        allow create, update: if isClubAdmin(clubId);
         allow delete: if false;
       }
 
-      // Disputes sub-collection (schema not final — member-gated baseline)
       match /disputes/{disputeId} {
-        allow read, write: if isClubMember(clubId);
+        allow read: if isClubMember(clubId);
+        allow create, update: if isClubAdmin(clubId);
+        allow delete: if false;
       }
     }
 

@@ -94,6 +94,10 @@ fun MemberDashboardScreen(
                     painter = painterResource(id = R.drawable.hero_sports_club),
                     contentDescription = "Club Sports Banner",
                     contentScale = ContentScale.Crop,
+                    // The celebration scene's athletes live in the asset's
+                    // lower band; a centered crop in this wide-short box
+                    // slices them out and shows only field and sky.
+                    alignment = Alignment.BottomCenter,
                     modifier = Modifier.fillMaxSize()
                 )
                 Box(

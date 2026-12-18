@@ -44,6 +44,9 @@ class FirestoreSyncManager(
     // IO dispatchers; volatile guarantees every push sees the latest club id.
     @Volatile
     private var activeClubId: String = "sports-club-demo"
+    // Directed-sync identity (partitioned sync): what THIS device may push.
+    private var activeClubUserId: Long = 0L
+    private var activeRole: String = "MEMBER"
     private val listeners = mutableListOf<ListenerRegistration>()
 
     /**
@@ -78,8 +81,8 @@ class FirestoreSyncManager(
                 if (com.plutusoft.clubledger.BuildConfig.FIRESTORE_EMULATOR) {
                     // Local verification loop (gradle -PfirestoreEmulator=true):
                     // 10.0.2.2 is the host loopback as seen from the Android emulator.
-                    db.useEmulator("10.0.2.2", 8080)
-                    firebaseAuth.useEmulator("10.0.2.2", 9099)
+                    db.useEmulator("10.0.2.2", 8288)
+                    firebaseAuth.useEmulator("10.0.2.2", 9288)
                 }
                 firestore = db
                 auth = firebaseAuth
@@ -190,6 +193,8 @@ class FirestoreSyncManager(
 
     override fun enableCloudSync(clubId: String, joinCode: String, clubUserId: Long, role: String) {
         activeClubId = clubId.trim().ifEmpty { "sports-club-demo" }
+        activeClubUserId = clubUserId
+        activeRole = role
         _syncState.value = CloudSyncState.Connecting
 
         scope.launch(Dispatchers.IO) {
@@ -246,213 +251,254 @@ class FirestoreSyncManager(
         listeners.forEach { it.remove() }
         listeners.clear()
 
-        // 1. Listen for new/updated Attendances from remote members
-        val attendanceListener = db.collection("clubs").document(clubId)
-            .collection("attendances")
+        val clubRef = db.collection("clubs").document(clubId)
+
+        // Partitioned sync (DESIGN_PARTITIONED_SYNC): members originate
+        // still-pending records in submissions/; the treasurer's review
+        // results, ledger, and master data land in treasury/. Both streams
+        // route into the same Room tables by the doc's kind field.
+        val submissionsListener = clubRef.collection("submissions")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Log.e(TAG, "Attendance listener error", error)
+                    Log.e(TAG, "Submissions listener error", error)
                     return@addSnapshotListener
                 }
                 if (snapshot != null && !snapshot.isEmpty) {
-                    scope.launch(Dispatchers.IO) {
-                        for (doc in snapshot.documents) {
-                            try {
-                                val id = doc.getLong("id") ?: continue
-                                val userId = doc.getLong("userId") ?: continue
-                                val teamId = doc.getLong("teamId") ?: continue
-                                val sessionDate = doc.getLong("sessionDate") ?: System.currentTimeMillis()
-                                val sessionType = doc.getString("sessionType") ?: "TRAINING"
-                                val status = doc.getString("status") ?: "PENDING"
-                                val reviewNotes = doc.getString("reviewNotes")
-                                val notes = doc.getString("notes") ?: ""
-                                val submittedAt = doc.getLong("submittedAt") ?: System.currentTimeMillis()
-                                // Audit fields: dropping them would sync an approval without
-                                // its who/when on the receiving device.
-                                val reviewedAt = doc.getLong("reviewedAt")
-                                val reviewedByUserId = doc.getLong("reviewedByUserId")
-
-                                val att = Attendance(
-                                    id = id,
-                                    userId = userId,
-                                    teamId = teamId,
-                                    sessionDate = sessionDate,
-                                    sessionType = sessionType,
-                                    status = status,
-                                    reviewNotes = reviewNotes,
-                                    notes = notes,
-                                    submittedAt = submittedAt,
-                                    reviewedAt = reviewedAt,
-                                    reviewedByUserId = reviewedByUserId
-                                )
-                                dao.insertAttendance(att)
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error parsing remote attendance", e)
-                            }
-                        }
-                    }
+                    scope.launch(Dispatchers.IO) { ingestDocs(snapshot.documents) }
                 }
             }
-        listeners.add(attendanceListener)
+        listeners.add(submissionsListener)
 
-        // 2. Listen for Payments from remote members / treasurers
-        val paymentListener = db.collection("clubs").document(clubId)
-            .collection("payments")
+        val treasuryListener = clubRef.collection("treasury")
             .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
+                if (error != null) {
+                    Log.e(TAG, "Treasury listener error", error)
+                    return@addSnapshotListener
+                }
                 if (snapshot != null && !snapshot.isEmpty) {
-                    scope.launch(Dispatchers.IO) {
-                        for (doc in snapshot.documents) {
-                            try {
-                                val id = doc.getLong("id") ?: continue
-                                val userId = doc.getLong("userId") ?: continue
-                                val amount = doc.getDouble("amount") ?: continue
-                                val paymentDate = doc.getLong("paymentDate") ?: System.currentTimeMillis()
-                                val paymentMethod = doc.getString("paymentMethod") ?: "CASH"
-                                val referenceNote = doc.getString("referenceNote") ?: ""
-                                val receiptNote = doc.getString("receiptNote")
-                                val status = doc.getString("status") ?: "PENDING"
-                                val submittedAt = doc.getLong("submittedAt") ?: System.currentTimeMillis()
-                                val reviewedAt = doc.getLong("reviewedAt")
-                                val reviewedByUserId = doc.getLong("reviewedByUserId")
-                                val reviewNotes = doc.getString("reviewNotes")
-
-                                val p = Payment(
-                                    id = id,
-                                    userId = userId,
-                                    amount = amount,
-                                    paymentDate = paymentDate,
-                                    paymentMethod = paymentMethod,
-                                    referenceNote = referenceNote,
-                                    receiptNote = receiptNote,
-                                    status = status,
-                                    submittedAt = submittedAt,
-                                    reviewedAt = reviewedAt,
-                                    reviewedByUserId = reviewedByUserId,
-                                    reviewNotes = reviewNotes
-                                )
-                                dao.insertPayment(p)
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error parsing remote payment", e)
-                            }
-                        }
-                    }
+                    scope.launch(Dispatchers.IO) { ingestDocs(snapshot.documents) }
                 }
             }
-        listeners.add(paymentListener)
+        listeners.add(treasuryListener)
     }
 
+    /**
+     * A review decision is never un-made by a stale echo: an incoming
+     * still-pending submission cannot regress a locally reviewed row
+     * (the member's cloud doc may lag the treasurer's decision until the
+     * review mirror updates it). Live-caught in the T020 loop.
+     */
+    private fun regressesReview(incoming: String, existing: String?): Boolean {
+        if (existing == null) return false
+        val incomingPending = incoming == "PENDING" || incoming == "OPEN"
+        val existingReviewed = existing !in setOf("PENDING", "OPEN")
+        return incomingPending && existingReviewed
+    }
+
+    /** Parse submission/treasury docs into Room rows, routed by their kind. */
+    private suspend fun ingestDocs(documents: List<com.google.firebase.firestore.DocumentSnapshot>) {
+        for (doc in documents) {
+            try {
+                when (doc.getString("kind")) {
+                    "attendance" -> {
+                        val id = doc.getLong("id") ?: continue
+                        if (regressesReview(doc.getString("status") ?: "PENDING",
+                                dao.getAttendanceById(id)?.status)) continue
+                        dao.insertAttendance(
+                            Attendance(
+                                id = id,
+                                userId = doc.getLong("userId") ?: continue,
+                                teamId = doc.getLong("teamId") ?: continue,
+                                sessionDate = doc.getLong("sessionDate") ?: System.currentTimeMillis(),
+                                sessionType = doc.getString("sessionType") ?: "TRAINING",
+                                status = doc.getString("status") ?: "PENDING",
+                                reviewNotes = doc.getString("reviewNotes"),
+                                notes = doc.getString("notes") ?: "",
+                                submittedAt = doc.getLong("submittedAt") ?: System.currentTimeMillis(),
+                                reviewedAt = doc.getLong("reviewedAt"),
+                                reviewedByUserId = doc.getLong("reviewedByUserId")
+                            )
+                        )
+                    }
+                    "payment" -> {
+                        val id = doc.getLong("id") ?: continue
+                        if (regressesReview(doc.getString("status") ?: "PENDING",
+                                dao.getPaymentById(id)?.status)) continue
+                        dao.insertPayment(
+                            Payment(
+                                id = id,
+                                userId = doc.getLong("userId") ?: continue,
+                                amount = doc.getDouble("amount") ?: continue,
+                                paymentDate = doc.getLong("paymentDate") ?: System.currentTimeMillis(),
+                                paymentMethod = doc.getString("paymentMethod") ?: "CASH",
+                                referenceNote = doc.getString("referenceNote") ?: "",
+                                receiptNote = doc.getString("receiptNote"),
+                                status = doc.getString("status") ?: "PENDING",
+                                submittedAt = doc.getLong("submittedAt") ?: System.currentTimeMillis(),
+                                reviewedAt = doc.getLong("reviewedAt"),
+                                reviewedByUserId = doc.getLong("reviewedByUserId"),
+                                reviewNotes = doc.getString("reviewNotes")
+                            )
+                        )
+                    }
+                    "dispute" -> {
+                        val id = doc.getLong("id") ?: continue
+                        if (regressesReview(doc.getString("status") ?: "OPEN",
+                                dao.getDisputeById(id)?.status)) continue
+                        dao.insertDispute(
+                            Dispute(
+                                id = id,
+                                userId = doc.getLong("userId") ?: continue,
+                                category = doc.getString("category") ?: "GENERAL",
+                                referenceType = doc.getString("referenceType") ?: "OTHER",
+                                referenceId = doc.getLong("referenceId") ?: 0L,
+                                title = doc.getString("title") ?: "",
+                                description = doc.getString("description") ?: "",
+                                requestedAdjustmentAmount = doc.getDouble("requestedAdjustmentAmount") ?: 0.0,
+                                status = doc.getString("status") ?: "OPEN",
+                                createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis(),
+                                resolvedAt = doc.getLong("resolvedAt"),
+                                resolvedByUserId = doc.getLong("resolvedByUserId"),
+                                resolutionNotes = doc.getString("resolutionNotes")
+                            )
+                        )
+                    }
+                    // Master data + ledger kinds arrive for completeness; the
+                    // local-first Room store already owns those tables and the
+                    // demo loop re-seeds them — ingest intentionally skipped.
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error parsing remote doc ${doc.id}", e)
+            }
+        }
+    }
+
+    /**
+     * Flatten an entity into doc fields (reflection is safe here: entities
+     * are plain vals of primitives/strings) and stamp the partitioning keys
+     * the rules require — kind + the writer's clubUserId.
+     */
+    private fun entityDoc(entity: Any, kind: String, clubUserId: Long): Map<String, Any?> {
+        val fields = HashMap<String, Any?>()
+        for (f in entity.javaClass.declaredFields) {
+            f.isAccessible = true
+            fields[f.name] = f.get(entity)
+        }
+        fields["kind"] = kind
+        fields["clubUserId"] = clubUserId
+        return fields
+    }
+
+    /**
+     * Directed push (partitioned sync): who this device is decides what it
+     * may write. Admins own the money — budgets, ledger, master data, and
+     * every review result — into treasury/. Members push ONLY their own
+     * still-pending submissions; the rules independently enforce both the
+     * clubUserId mapping and the PENDING/OPEN status, so a stolen member
+     * credential cannot forge approvals or history.
+     */
     override suspend fun pushAllLocalToCloud() {
         val clubId = activeClubId
         val db = firestore ?: return
         _syncState.value = CloudSyncState.Syncing("Pushing local data to cloud...")
 
         try {
-            val users = dao.getAllUsersOnce()
-            val teams = dao.getAllTeamsOnce()
-            val attendances = dao.getAllAttendancesOnce()
-            val payments = dao.getAllPaymentsOnce()
-            val budgets = dao.getAllBudgetsOnce()
-            val ledgerEntries = dao.getAllLedgerEntriesOnce()
+            val clubRef = db.collection("clubs").document(clubId)
+            clubRef.set(
+                mapOf("lastSyncedAt" to System.currentTimeMillis(), "clubId" to clubId),
+                SetOptions.merge()
+            )
 
-            val clubDoc = db.collection("clubs").document(clubId)
-            clubDoc.set(mapOf("lastSyncedAt" to System.currentTimeMillis(), "clubId" to clubId), SetOptions.merge())
-
-            // Sync users
-            for (u in users) {
-                if (!isDocumentSafe(u)) continue
-                clubDoc.collection("users").document(u.id.toString()).set(u).await()
-            }
-            // Sync teams
-            for (t in teams) {
-                if (!isDocumentSafe(t)) continue
-                clubDoc.collection("teams").document(t.id.toString()).set(t).await()
-            }
-            // Sync attendances with deterministic idempotency compound key
-            for (a in attendances) {
-                if (!isDocumentSafe(a)) continue
-                val docId = SecurityDefenseHelper.createIdempotentAttendanceKey(
-                    userId = a.userId,
-                    teamId = a.teamId,
-                    sessionDate = a.sessionDate,
-                    sessionType = a.sessionType
-                )
-                clubDoc.collection("attendances").document(docId).set(a).await()
-            }
-            // Sync payments with deterministic idempotency compound key
-            for (p in payments) {
-                if (!isDocumentSafe(p)) continue
-                val docId = SecurityDefenseHelper.createIdempotentPaymentKey(
-                    userId = p.userId,
-                    amount = p.amount,
-                    paymentDate = p.paymentDate,
-                    paymentMethod = p.paymentMethod
-                )
-                clubDoc.collection("payments").document(docId).set(p).await()
-            }
-            // Sync budgets
-            for (b in budgets) {
-                if (!isDocumentSafe(b)) continue
-                clubDoc.collection("budgets").document(b.id.toString()).set(b).await()
-            }
-            // Sync ledger
-            for (l in ledgerEntries) {
-                if (!isDocumentSafe(l)) continue
-                clubDoc.collection("ledger").document(l.id.toString()).set(l).await()
+            val isAdmin = activeRole == "ADMIN"
+            if (isAdmin) {
+                // Treasury writes: everything whose originating authority is
+                // the treasurer.
+                val treasury = clubRef.collection("treasury")
+                for (u in dao.getAllUsersOnce()) {
+                    if (isDocumentSafe(u)) treasury.document("user-${u.id}").set(entityDoc(u, "user", activeClubUserId)).await()
+                }
+                for (t in dao.getAllTeamsOnce()) {
+                    if (isDocumentSafe(t)) treasury.document("team-${t.id}").set(entityDoc(t, "team", activeClubUserId)).await()
+                }
+                for (b in dao.getAllBudgetsOnce()) {
+                    if (isDocumentSafe(b)) treasury.document("budget-${b.id}").set(entityDoc(b, "budget", activeClubUserId)).await()
+                }
+                for (l in dao.getAllLedgerEntriesOnce()) {
+                    if (isDocumentSafe(l)) treasury.document("ledger-${l.id}").set(entityDoc(l, "ledger", activeClubUserId)).await()
+                }
+                for (a in dao.getAllAttendancesOnce()) {
+                    if (isDocumentSafe(a)) {
+                        val docId = "attendance-" + SecurityDefenseHelper.createIdempotentAttendanceKey(
+                            userId = a.userId, teamId = a.teamId,
+                            sessionDate = a.sessionDate, sessionType = a.sessionType
+                        )
+                        treasury.document(docId).set(entityDoc(a, "attendance", a.userId)).await()
+                        // Mirror the review result onto the member's submission
+                        // doc: otherwise every device's submissions listener
+                        // keeps re-ingesting the stale PENDING state and
+                        // clobbers the local APPROVED row (live-caught in the
+                        // T020 loop). Update-ONLY: members hold create-only
+                        // rights, so a doc that never came through
+                        // submissions (historical/seeded records) is skipped,
+                        // never created by the admin.
+                        if (a.status != "PENDING") {
+                            val sub = clubRef.collection("submissions").document(docId)
+                            if (sub.get().await().exists()) {
+                                sub.set(entityDoc(a, "attendance", a.userId)).await()
+                            }
+                        }
+                    }
+                }
+                for (p in dao.getAllPaymentsOnce()) {
+                    if (isDocumentSafe(p)) {
+                        val docId = "payment-" + SecurityDefenseHelper.createIdempotentPaymentKey(
+                            userId = p.userId, amount = p.amount,
+                            paymentDate = p.paymentDate, paymentMethod = p.paymentMethod
+                        )
+                        treasury.document(docId).set(entityDoc(p, "payment", p.userId)).await()
+                        if (p.status != "PENDING") {
+                            val sub = clubRef.collection("submissions").document(docId)
+                            if (sub.get().await().exists()) {
+                                sub.set(entityDoc(p, "payment", p.userId)).await()
+                            }
+                        }
+                    }
+                }
+                for (d in dao.getAllDisputesOnce()) {
+                    if (isDocumentSafe(d)) treasury.document("dispute-${d.id}").set(entityDoc(d, "dispute", d.userId)).await()
+                }
+            } else {
+                // Member writes: own, still-pending submissions only.
+                val submissions = clubRef.collection("submissions")
+                for (a in dao.getAllAttendancesOnce()) {
+                    if (!isDocumentSafe(a)) continue
+                    if (a.userId != activeClubUserId || a.status != "PENDING") continue
+                    val docId = "attendance-" + SecurityDefenseHelper.createIdempotentAttendanceKey(
+                        userId = a.userId, teamId = a.teamId,
+                        sessionDate = a.sessionDate, sessionType = a.sessionType
+                    )
+                    submissions.document(docId).set(entityDoc(a, "attendance", a.userId)).await()
+                }
+                for (p in dao.getAllPaymentsOnce()) {
+                    if (!isDocumentSafe(p)) continue
+                    if (p.userId != activeClubUserId || p.status != "PENDING") continue
+                    val docId = "payment-" + SecurityDefenseHelper.createIdempotentPaymentKey(
+                        userId = p.userId, amount = p.amount,
+                        paymentDate = p.paymentDate, paymentMethod = p.paymentMethod
+                    )
+                    submissions.document(docId).set(entityDoc(p, "payment", p.userId)).await()
+                }
+                for (d in dao.getAllDisputesOnce()) {
+                    if (!isDocumentSafe(d)) continue
+                    if (d.userId != activeClubUserId || d.status != "OPEN") continue
+                    submissions.document("dispute-${d.id}").set(entityDoc(d, "dispute", d.userId)).await()
+                }
             }
 
             _syncState.value = CloudSyncState.Active(clubId, System.currentTimeMillis())
         } catch (e: Exception) {
             Log.e(TAG, "Error pushing to cloud", e)
             _syncState.value = CloudSyncState.Error("Sync push failed: ${e.message}")
-        }
-    }
-
-    override suspend fun pushAttendanceToCloud(attendance: Attendance) {
-        val db = firestore ?: return
-        if (!isDocumentSafe(attendance)) return
-        try {
-            val docId = SecurityDefenseHelper.createIdempotentAttendanceKey(
-                userId = attendance.userId,
-                teamId = attendance.teamId,
-                sessionDate = attendance.sessionDate,
-                sessionType = attendance.sessionType
-            )
-            db.collection("clubs").document(activeClubId)
-                .collection("attendances").document(docId)
-                .set(attendance).await()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error pushing attendance to cloud", e)
-        }
-    }
-
-    override suspend fun pushPaymentToCloud(payment: Payment) {
-        val db = firestore ?: return
-        if (!isDocumentSafe(payment)) return
-        try {
-            val docId = SecurityDefenseHelper.createIdempotentPaymentKey(
-                userId = payment.userId,
-                amount = payment.amount,
-                paymentDate = payment.paymentDate,
-                paymentMethod = payment.paymentMethod
-            )
-            db.collection("clubs").document(activeClubId)
-                .collection("payments").document(docId)
-                .set(payment).await()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error pushing payment to cloud", e)
-        }
-    }
-
-    override suspend fun pushLedgerEntryToCloud(entry: BalanceLedger) {
-        val db = firestore ?: return
-        if (!isDocumentSafe(entry)) return
-        try {
-            db.collection("clubs").document(activeClubId)
-                .collection("ledger").document(entry.id.toString())
-                .set(entry).await()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error pushing ledger to cloud", e)
         }
     }
 }

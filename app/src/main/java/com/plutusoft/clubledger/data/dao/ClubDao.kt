@@ -232,6 +232,9 @@ interface ClubDao {
     @Query("SELECT * FROM disputes ORDER BY createdAt DESC")
     fun getAllDisputes(): Flow<List<Dispute>>
 
+    @Query("SELECT * FROM disputes ORDER BY createdAt DESC")
+    suspend fun getAllDisputesOnce(): List<Dispute>
+
     @Query("SELECT * FROM disputes WHERE userId = :userId ORDER BY createdAt DESC")
     fun getDisputesByUser(userId: Long): Flow<List<Dispute>>
 

@@ -1,0 +1,130 @@
+# =============================================================================
+# ClubLedger E2E — Batch 8 — Partitioned Sync Protocol (2026-12-19)
+# =============================================================================
+# Implements DESIGN_PARTITIONED_SYNC.md: writer-scoped cloud collections with
+# the membership registry as the authority. Rules v3 + directed app push +
+# kind-routed listeners + review mirroring, verified against the local
+# Firebase emulator (ports 8288/9288 — see common.yml). Companion probe
+# script: tests/probes/ps_probes.py (16 forged-token rules probes).
+
+version: 1
+suite: clubledger-e2e-batch-08
+
+tests:
+  - id: PSX-1
+    title: Rules partition writes by writer identity
+    area: cloud-authz
+    steps:
+      - Run tests/probes/ps_probes.py against the emulator (fresh data)
+    expected:
+      - Members create ONLY their own still-pending submissions; treasury and
+        legacy paths are admin-only; deletes impossible; unknown kinds rejected
+    result: >-
+      PASS (2026-12-19, ports 8288/9288): 16/16 — own-PENDING create allowed;
+      teammate clubUserId forge, pre-APPROVED submit, own-submission edit,
+      treasury write, legacy write, non-member write, pre-RESOLVED dispute,
+      unknown kind all denied; admin treasury/legacy writes and submission
+      review-updates allowed; owner delete denied.
+  - id: PSX-2
+    title: Founder admin device pushes treasury, not the old collections
+    area: directed-sync
+    steps:
+      - Fresh emulator data; Dave (ADMIN) enables sync on a new channel (blank code, founder path)
+      - REST inventory clubs/{id}/treasury + submissions
+    expected:
+      - All master data + money lands in treasury/ with kind fields; legacy collections untouched
+    result: >-
+      PASS (2026-12-19): 58 treasury docs — 6 user, 3 team, 1 budget, 8
+      ledger, 34 attendance, 5 payment (3 APPROVED + 2 PENDING), 1 dispute;
+      submissions empty; registry self-written (clubUserId 1, ADMIN).
+      NOTE: REST list responses paginate — read nextPageToken or kinds
+      silently truncate at ~30 docs (bit me once).
+  - id: PSX-3
+    title: Member device writes only its own pending submission
+    area: directed-sync
+    steps:
+      - REST as a second device (forged uid): self-register vouching the join code; push a PENDING payment; attempt a forged APPROVED treasury write
+    expected:
+      - Vouch + own-PENDING submission succeed; the forgery is denied
+    result: PASS (2026-12-19) — 200 / 200 / 403.
+  - id: PSX-4
+    title: Admin device ingests a member submission through the listener
+    area: directed-sync
+    steps:
+      - REST member device writes payment id 91 ($91.50 PENDING)
+      - Pull the admin app's Room; open the approvals queue
+    expected:
+      - Payment 91 appears locally as PENDING and in the admin queue
+    result: >-
+      PASS (2026-12-19): Room row (91, 91.50, PENDING, "PS-E2E member
+      device") present without any admin action; queue shows the $91.50 row.
+  - id: PSX-5
+    title: Admin approval publishes to treasury with review audit fields
+    area: review-propagation
+    steps:
+      - Approve payment 91 in-app; re-sync (Broadcast)
+      - REST-read the treasury doc
+    expected:
+      - One ledger credit locally (CAS); treasury doc APPROVED with reviewedByUserId
+    result: >-
+      PASS (2026-12-19): Room 91 APPROVED reviewedBy=1, exactly 1
+      PAYMENT_CREDIT, running balance -100 + 91.50 = -8.50; treasury doc
+      payment-pay_6_91.5_..._BANK_TRANSFER = APPROVED, reviewedBy 1. NOTE
+      treasury doc ids use the idempotent compound key, not the Room row id.
+  - id: PSX-6
+    title: Stale submission echo never un-reviews a local decision
+    area: resilience
+    steps:
+      - Leave the member's cloud submission doc PENDING after approving locally; restart the admin app and re-enable sync
+    expected:
+      - The local APPROVED row survives the listener echo
+    result: >-
+      FAIL first run (2026-12-19): the submissions listener re-ingested the
+      stale PENDING doc and clobbered the APPROVED row before the push could
+      mirror the decision — the pushed treasury doc read PENDING. FIXED with
+      an ingest guard (regressesReview: incoming PENDING/OPEN cannot replace
+      a reviewed status, all three kinds) + the PSX-7 mirror. Re-run: Room
+      stayed APPROVED across restarts while the cloud doc still lagged.
+    bug_ref: found-and-fixed in this batch
+  - id: PSX-7
+    title: Review results mirror back onto the member's submission doc
+    area: review-propagation
+    steps:
+      - Member device writes a submission under the app's idempotent doc id; admin approves; admin Broadcast
+      - REST-read the submission doc
+    expected:
+      - The member's doc flips to APPROVED with review fields (members learn the result through the collection they write)
+    result: >-
+      FAIL first attempt (2026-12-19): the mirror tried to CREATE
+      submissions/payment-pay_6_91.5_... for records that never came through
+      submissions — denied by the member-create-only rule (correctly), and
+      the denial aborted the whole push loop. FIXED: mirror is update-only
+      (existence check). Re-run: submission doc = APPROVED, reviewedBy 1;
+      Room unaffected.
+    bug_ref: found-and-fixed in this batch
+  - id: PSX-8
+    title: Dashboard banner shows the athletes again
+    area: ui
+    steps:
+      - Screenshot the member dashboard banner region; describe contents
+    expected:
+      - The celebration scene's athletes (trophy, TEAM UNITY/COMMUNITY/UNITED jerseys, wheelchair athletes) are visible
+    result: >-
+      FAIL before (2026-12-19): the Image's default CENTERED
+      ContentScale.Crop in the 140dp-tall banner box sliced out the asset's
+      lower band — only field+sky showed, athletes cropped away. FIXED:
+      alignment = Alignment.BottomCenter on the banner Image; verified live
+      (analyzer confirms ~12 athletes + VICTORY banner under the welcome
+      overlay).
+  - id: PSX-9
+    title: Sync does not auto-reconnect after app restart
+    area: known-gap
+    steps:
+      - Restart the app (reinstall or process death) with sync previously Active
+    expected:
+      - Sync resumes automatically
+    result: >-
+      DOCUMENTED GAP (2026-12-19): cloudSyncState resets to Disabled on
+      process start — no auto re-enable from the persisted join code. The
+      manual toggle re-joins idempotently (prefs code). Filed for the next
+      polish pass; not a protocol violation.

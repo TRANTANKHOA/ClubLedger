@@ -1,8 +1,5 @@
 package com.plutusoft.clubledger.data.remote
 
-import com.plutusoft.clubledger.data.entity.Attendance
-import com.plutusoft.clubledger.data.entity.BalanceLedger
-import com.plutusoft.clubledger.data.entity.Payment
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -34,12 +31,10 @@ interface CloudSyncAdapter {
     /** Detaches all remote listeners. */
     fun disableCloudSync()
 
-    /** Pushes the full local snapshot to the currently active club. */
+    /**
+     * Directed push to the currently active club (partitioned sync): admins
+     * write treasury/ (money + master data + review results); members write
+     * only their own still-pending records into submissions/.
+     */
     suspend fun pushAllLocalToCloud()
-
-    suspend fun pushAttendanceToCloud(attendance: Attendance)
-
-    suspend fun pushPaymentToCloud(payment: Payment)
-
-    suspend fun pushLedgerEntryToCloud(entry: BalanceLedger)
 }

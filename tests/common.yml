@@ -26,11 +26,16 @@ environment:
     sync_channel_example: thunder-sports-club   # demo seed channel on Reports screen
     rules: firestore.rules (probed by batch-02)
     emulator_loop: >-
-      firebase emulators:start --only firestore --project clubledger-dev
+      firebase emulators:start --only firestore,auth --project clubledger-demo
       (JDK 21 must be FIRST ON PATH — the CLI ignores JAVA_HOME; rules hot-
-      reload from disk on save; REST base http://127.0.0.1:8080/v1/projects/
-      clubledger-dev/databases/(default)/documents; data is in-memory, reseed
-      per battery via OWNER bearer)
+      reload from disk on save; PORTS 8288 firestore / 9288 auth since
+      2026-12-19 — the phoenix-lake native seaweedfs squats 8080 AND 8181 on
+      this machine, and firebase's port check is wildcard (an explicit
+      127.0.0.1 host does not dodge it); app hooks live in
+      FirestoreSyncManager useEmulator calls; REST base
+      http://127.0.0.1:8288/v1/projects/clubledger-demo/databases/(default)/
+      documents; data is in-memory, reseed per battery; REST LIST responses
+      PAGINATE — follow nextPageToken or inventories truncate ~30 docs)
 prerequisites:
   - local.properties with sdk.dir=/opt/homebrew/share/android-commandlinetools (gitignored; create per machine)
   - debug.keystore at repo root (gitignored; generate: keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000)
@@ -430,6 +435,17 @@ automation_notes:
     CL-16: Compose FABs are absent from uiautomator dumps. To drive them:
     screencap, crop the expected region (sips -c H W --cropOffset Y X),
     neutral-prompt analyze_image for exact center, then input tap.
+  inline_open_w_truncates: >-
+    `open(f, 'w').write(open(f).read()...)` truncates f BEFORE the inner
+    read runs — the write receives an empty string (cost me the committed
+    probe script: it went to 0 bytes silently, exit 0). Always read into a
+    variable first, or write to a temp then rename. Also applies to any
+    transform-on-write one-liner.
+  treasury_doc_id_scheme: >-
+    Partitioned-sync cloud doc ids are idempotent compound keys
+    (payment-pay_{userId}_{amount}_{date}_{method}), NOT Room row ids —
+    row-id doc names in REST simulations create orphan docs the app's
+    review mirror will never find (mirror matches the idempotent id).
   sibling_session_concurrency: >-
     A parallel agent session may commit to this repo DURING your run (three
     brand commits landed mid-batch-05, one leaving the tree unbuildable for a

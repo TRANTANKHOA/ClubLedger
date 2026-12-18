@@ -646,3 +646,49 @@ specs:
     tests:
       - tests/batch-07-polish.yml#POL-1
       - tests/batch-07-polish.yml#POL-4
+  - id: SPEC-036
+    title: Cloud writes are partitioned by writer identity
+    type: constraint
+    aspect: cloud-authz
+    attributes:
+      status: verified
+      priority: p1
+      bug_ref: CL-06
+    parent: SPEC-023
+    given: |
+      A registered club with the partitioned sync protocol active
+      (submissions/ + treasury/ collections, registry as authority)
+    when: |
+      Any device writes to the cloud: a member pushes records, an admin pushes
+      money and master data, a forger attempts cross-identity writes
+    then:
+      - Members create only their own still-PENDING submissions (clubUserId must match the registry mapping of the writer)
+      - Treasury, ledger, and legacy collections accept admin writes only; deletes are impossible for anyone
+      - Admins may update (never create) submissions to move review results
+      - Admin pushes land everything with kind fields in treasury/; member pushes never touch treasury
+    tests:
+      - tests/probes/ps_probes.py
+      - tests/batch-08-partitioned-sync.yml#PSX-1
+      - tests/batch-08-partitioned-sync.yml#PSX-2
+  - id: SPEC-037
+    title: Review decisions propagate and never regress
+    type: constraint
+    aspect: review-propagation
+    attributes:
+      status: verified
+      priority: p1
+    parent: SPEC-028
+    given: |
+      A treasurer reviews a member submission while the member's
+      cloud doc still says PENDING
+    when: |
+      The admin device syncs (and any device later re-ingests the stale
+      submission doc)
+    then:
+      - The treasury doc carries the reviewed status and audit fields (reviewedByUserId, reviewedAt)
+      - The member's submission doc is updated (never created) to the reviewed state, so members learn the result through the collection they write
+      - A locally reviewed row is never regressed to PENDING/OPEN by a stale echo
+    tests:
+      - tests/batch-08-partitioned-sync.yml#PSX-5
+      - tests/batch-08-partitioned-sync.yml#PSX-6
+      - tests/batch-08-partitioned-sync.yml#PSX-7
