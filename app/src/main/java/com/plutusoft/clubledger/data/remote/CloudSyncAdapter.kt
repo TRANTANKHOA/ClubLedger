@@ -28,6 +28,15 @@ interface CloudSyncAdapter {
     /** The persisted access code for a channel, if this device registered one. */
     fun joinCodeFor(clubId: String): String?
 
+    /**
+     * Resumes cloud sync on process start if this device previously enabled
+     * it: re-joins the last active channel with its persisted join code
+     * (idempotent; the registry doc's recorded identity wins). One attempt
+     * per process — returns true when a rejoin was actually initiated.
+     * [disableCloudSync] opts out persistently by clearing the channel.
+     */
+    fun autoReconnectIfJoined(clubUserId: Long, role: String): Boolean
+
     /** Detaches all remote listeners. */
     fun disableCloudSync()
 

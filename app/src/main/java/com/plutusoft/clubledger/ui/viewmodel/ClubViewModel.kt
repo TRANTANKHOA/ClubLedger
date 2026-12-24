@@ -233,7 +233,13 @@ class ClubViewModel(application: Application) : AndroidViewModel(application) {
             allUsers.collect { users ->
                 if (_currentUser.value == null && users.isNotEmpty()) {
                     // Default to Alex Chen (Member) or Dave Miller (Admin)
-                    _currentUser.value = users.firstOrNull { it.name.contains("Alex") } ?: users.first()
+                    val user = users.firstOrNull { it.name.contains("Alex") } ?: users.first()
+                    _currentUser.value = user
+                    // PSX-9: a device that previously enabled sync resumes
+                    // it on launch — idempotent re-join from the persisted
+                    // channel + join code (the registry's recorded identity
+                    // wins over the local startup account).
+                    cloudSyncAdapter.autoReconnectIfJoined(user.id, user.role)
                 }
             }
         }

@@ -692,3 +692,26 @@ specs:
       - tests/batch-08-partitioned-sync.yml#PSX-5
       - tests/batch-08-partitioned-sync.yml#PSX-6
       - tests/batch-08-partitioned-sync.yml#PSX-7
+  - id: SPEC-038
+    title: Cloud sync auto-resumes after process restart
+    type: behavior
+    aspect: sync-lifecycle
+    attributes:
+      status: verified
+      priority: p1
+      bug_ref: PSX-9
+    parent: SPEC-036
+    given: |
+      A device with sync previously enabled on a channel (join code
+      persisted; a pre-PSX-9 install carries it under join_code_* and is
+      adopted when unambiguous) relaunches after process death — no user
+      action
+    when: |
+      The app starts and the local user list loads
+    then:
+      - Sync re-enables automatically from the persisted channel and code, reaching Active without any toggle (one attempt per process — a failure never becomes a retry loop)
+      - The re-join adopts the registry doc's recorded identity (clubUserId/role), never whatever local account the app happens to start on
+      - A fresh install with no persisted code stays Disabled (no false positives)
+      - A deliberate disable (or sign-out) opts out persistently: no auto-resume on later restarts, while the join code stays persisted for sharing and one-tap manual re-enable
+    tests:
+      - tests/batch-08-partitioned-sync.yml#PSX-9

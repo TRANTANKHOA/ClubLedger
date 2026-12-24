@@ -371,6 +371,23 @@ automation_notes:
     firebase-tools requires Java 21+ but ignores JAVA_HOME — export
     PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH before emulators:start or it
     dies with a version error after a confusing "not authenticated" warning.
+  stale_auth_refresh_token_hang: >-
+    Restarting the AUTH emulator (fresh process, no --import) orphans the
+    app's persisted session: FirebaseAuth restores the old uid, every
+    token fetch returns INVALID_REFRESH_TOKEN, and the Firestore client
+    retries forever in offline mode — enableCloudSync (manual OR
+    auto-reconnect) HANGS at Connecting/Syncing with zero cloud writes.
+    Pre-existing for the manual toggle too; not an app bug on real
+    backends. Recipe: pm clear com.plutusoft.clubledger before a loop that
+    restarted the emulators, then re-found the channel via the founder
+    path. Diagnostic tell: app logcat floods with FirestoreCallCredentials
+    INVALID_REFRESH_TOKEN + WatchStream UNAUTHENTICATED.
+  emulator_noop_identical_sets: >-
+    The Firestore emulator does NOT bump updateTime on content-identical
+    sets — an idempotent re-push leaves docs' updateTimes stale. Do not
+    infer "no write happened" from a stale updateTime; probe with a REST
+    PUT of identical content first (updateTime stays put). lastSyncedAt
+    style docs DO move because their content actually changes.
   livepulse_focus_steal: >-
     The sibling LivePulse app (Firestore sync) wakes and STEALS FOREGROUND
     mid-run on the shared emulator (three times across sessions). Disable it

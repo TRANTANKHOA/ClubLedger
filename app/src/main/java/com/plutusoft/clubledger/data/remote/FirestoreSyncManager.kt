@@ -149,6 +149,13 @@ class FirestoreSyncManager(
                 // denied by the role-immutability rule).
                 val mine = membersRef.get().await()
                 if (mine.exists() && mine.getString("vouchedJoinCode") == code) {
+                    // The registry is the authority for this device's cloud
+                    // identity: resume the clubUserId/role recorded at the
+                    // original join. Without this, a process restart
+                    // re-joins with whatever local account the app starts
+                    // on, and every directed push is rejected as a forgery.
+                    mine.getLong("clubUserId")?.let { activeClubUserId = it }
+                    mine.getString("role")?.let { activeRole = it }
                     return code
                 }
                 writeMember(code)
@@ -228,6 +235,14 @@ class FirestoreSyncManager(
                 val registered = registerMembership(db, uid, joinCode, clubUserId, role)
                     ?: return@launch
 
+                // Remember the channel so a process restart can resume sync
+                // (PSX-9) — only after registration actually succeeded, and
+                // clear any earlier deliberate opt-out.
+                prefs().edit()
+                    .putString("active_club_id", activeClubId)
+                    .putBoolean("sync_opt_out", false)
+                    .apply()
+
                 // Attach real-time listeners for multi-user remote updates
                 attachRemoteListeners(db, activeClubId)
 
@@ -241,9 +256,52 @@ class FirestoreSyncManager(
         }
     }
 
+    // One auto-reconnect attempt per process: a failure must not become a
+    // retry loop against an unreachable backend.
+    private var reconnectAttempted = false
+
+    override fun autoReconnectIfJoined(clubUserId: Long, role: String): Boolean {
+        if (reconnectAttempted) return false
+        reconnectAttempted = true
+        if (_syncState.value != CloudSyncState.Disabled) return false
+        // A deliberate disable (or sign-out) opts out persistently: the
+        // join code itself survives in prefs (it is shown for sharing), so
+        // the legacy fallback must not mistake it for a resume request.
+        if (prefs().getBoolean("sync_opt_out", false)) return false
+        val clubId = prefs().getString("active_club_id", null)
+            ?: soleLegacyChannel()
+            ?: return false
+        val code = prefs().getString("join_code_$clubId", null) ?: return false
+        Log.i(TAG, "Auto-reconnecting to channel '$clubId' from the persisted join code")
+        enableCloudSync(clubId, code, clubUserId, role)
+        return true
+    }
+
+    /**
+     * Devices that enabled sync before the active-channel marker existed
+     * (pre-PSX-9) carry their join code under join_code_{clubId}; exactly
+     * one such key is unambiguous — several are not (the user picks in
+     * Reports). Adopts and persists the marker when found.
+     */
+    private fun soleLegacyChannel(): String? {
+        val keys = prefs().all.keys.filter { it.startsWith("join_code_") }
+        if (keys.size != 1) return null
+        val clubId = keys.first().removePrefix("join_code_")
+        prefs().edit().putString("active_club_id", clubId).apply()
+        return clubId
+    }
+
     override fun disableCloudSync() {
         listeners.forEach { it.remove() }
         listeners.clear()
+        // A deliberate disable opts out across restarts, not just this
+        // process (sign-out flows through here too). The opt-out flag
+        // blocks auto-reconnect; the join code itself stays persisted for
+        // sharing and easy manual re-enable.
+        prefs().edit()
+            .remove("active_club_id")
+            .putBoolean("sync_opt_out", true)
+            .apply()
         _syncState.value = CloudSyncState.Disabled
     }
 

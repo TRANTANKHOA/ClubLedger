@@ -124,7 +124,19 @@ tests:
     expected:
       - Sync resumes automatically
     result: >-
-      DOCUMENTED GAP (2026-12-19): cloudSyncState resets to Disabled on
-      process start — no auto re-enable from the persisted join code. The
-      manual toggle re-joins idempotently (prefs code). Filed for the next
-      polish pass; not a protocol violation.
+      FAIL before (2026-12-19): cloudSyncState resets to Disabled on
+      process start — no auto re-enable from the persisted join code.
+      FIXED (2026-12-24) and verified live against the emulator:
+      enableCloudSync persists an active_club_id marker (legacy installs
+      with exactly one join_code_* key are adopted), ClubViewModel fires
+      autoReconnectIfJoined once per process when the user list loads, and
+      the idempotent re-join ADOPTS the registry doc's recorded
+      clubUserId/role (rules' authority — the startup account never
+      re-registers). Arc: fresh install stays Disabled (no false positive);
+      founder-enable Active; force-stop + relaunch auto-rejoins to Active
+      twice (registry adoption proved via single unchanged member doc +
+      club lastSyncedAt refresh + emulator no-ops identical sets); disable
+      then restart stays Disabled. First disable pass caught a flaw: the
+      legacy fallback resurrected the channel from the surviving
+      join_code_* pref — fixed with an explicit sync_opt_out flag (set on
+      disable, cleared on successful enable).
