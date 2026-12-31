@@ -1,39 +1,109 @@
 #!/usr/bin/env python3
-"""Fail if any JVM/Robolectric test file is not linked from at least one spec.
+# Vendored from agent-dotfiles skills/spec-driven/coverage.py
+# (upstream is canonical — re-vendor on change; only SUITE/EXCLUDE differ).
+"""Coverage gate: every test anchor must be linked from specs/spec.yml.
 
-Kotlin adaptation of the spec-driven coverage gate (livepoll's original greps
-tests/batch-*.yml ids; ClubLedger's suite is JUnit/Robolectric classes, where
-the validator's `id:` anchors don't exist — so coverage is enforced at file
-granularity). Rules:
+One engine for every anchor mechanism — the mechanism tracks the platform,
+the semantics do not. Configure SUITE (and optionally EXCLUDE) below, vendor
+as scripts/check_spec_coverage.py, run unchanged in CI:
 
-  1. Every app/src/test/**/*.kt file (except Example* template scaffolds)
-     must be referenced by at least one spec's `tests:` entry.
-  2. Every referenced path must still exist (no stale links).
+  SUITE = "yaml-ids:tests/batch-*.yml"     # anchors = `- id: X` lines (YAML suites)
+  SUITE = "comment-ids:tests/test_*.py"    # anchors = `# id: X` comments (pytest)
+  SUITE = "files:app/src/test/**/*.kt"     # anchor = the file itself (JUnit/Kotlin)
 
-Run in CI (.github/workflows/specs.yml) and before committing new test files.
+Hybrid suites (e.g. Kotlin classes + scripted YAML batches + probe scripts)
+list several entries. Each suite is scoped to its own glob: a link only
+counts for the suite whose files it points at, so bare-path and anchored
+links coexist without cross-talk.
+
+Id suites: a test is covered only by a `path#id` link; a bare `path` link is
+not coverage. File suites: a bare `path` link covers the whole file. In both
+cases a linked key that no longer exists is stale and fails the gate.
+
+Exit 0 prints one OK line per suite; exit 1 lists every missing and stale key.
 """
+import fnmatch
 import pathlib
 import re
 import sys
 
+if any(a in ("-h", "--help") for a in sys.argv[1:]):
+    print(__doc__)
+    raise SystemExit(0)
+
+SUITE = [
+    # Kotlin classes, file-granularity; scripted suites, id-anchored; probe scripts
+    "files:app/src/test/**/*.kt",
+    "yaml-ids:tests/batch-*.yml",
+    "files:tests/probes/*.py",
+]
+EXCLUDE = "Example*"
+
 root = pathlib.Path(__file__).resolve().parent.parent
-
-test_files = {
-    str(p.relative_to(root))
-    for p in (root / "app/src/test").rglob("*.kt")
-    if not p.name.startswith("Example")
-}
-
 spec_text = (root / "specs" / "spec.yml").read_text()
-linked = set(re.findall(r"^\s+- (app/src/[\w./-]+\.(?:kt|yml))(?:#\S+)?\s*$", spec_text, re.M))
 
-missing = sorted(test_files - linked)
-stale = sorted(p for p in linked if not (root / p).exists())
-for tf in missing:
-    print(f"FAIL test file {tf} has no spec linking it (add a spec with tests: {tf})")
-for p in stale:
-    print(f"FAIL spec links missing test file {p} (deleted or renamed?)")
-if missing or stale:
-    print(f"\nFAIL: {len(missing)} uncovered test file(s), {len(stale)} stale link(s)")
+
+def excluded(p):
+    return bool(EXCLUDE) and fnmatch.fnmatch(p.name, EXCLUDE)
+
+
+def glob_regex(pattern):
+    """Translate a path glob (with ** and *) to an anchored regex."""
+    parts = []
+    for seg in pattern.split("/"):
+        if seg == "**":
+            parts.append(".*")
+        else:
+            parts.append(re.escape(seg).replace(r"\*", "[^/]*").replace(r"\?", "[^/]"))
+    return re.compile("^" + "/".join(parts) + "$")
+
+
+def file_universe(pattern):
+    return {
+        str(p.relative_to(root))
+        for p in sorted(root.glob(pattern)) if p.is_file() and not excluded(p)
+    }
+
+
+# tests: entries are list-item lines: `- path` optionally `#anchor`
+LINK_RX = re.compile(r"^\s*-\s+([\w./-]+\.[A-Za-z0-9]+)(?:#(\S+))?\s*$", re.M)
+
+if isinstance(SUITE, str):
+    SUITE = [SUITE]
+
+failed = False
+for suite in SUITE:
+    mode, _, pattern = suite.partition(":")
+    scoped = glob_regex(pattern)
+
+    if mode == "files":
+        universe = file_universe(pattern)
+        linked = {path for path, _ in LINK_RX.findall(spec_text) if scoped.match(path)}
+        noun = "test file"
+    elif mode in ("yaml-ids", "comment-ids"):
+        id_rx = (r"^\s*-\s*id:\s*(\S+)\s*$" if mode == "yaml-ids"
+                 else r"^\s*#\s*id:\s*(\S+)\s*$")
+        universe = set()
+        for f in sorted(root.glob(pattern)):
+            if not excluded(f):
+                universe |= set(re.findall(id_rx, f.read_text(), re.M))
+        linked = {anchor for path, anchor in LINK_RX.findall(spec_text)
+                  if anchor and scoped.match(path)}
+        noun = "test"
+    else:
+        sys.exit(f"FAIL unknown SUITE mode {mode!r} (yaml-ids | comment-ids | files)")
+
+    missing = sorted(universe - linked)
+    stale = sorted(linked - universe)
+    for tid in missing:
+        print(f"FAIL {noun} {tid} has no spec linking it (add a spec with tests: ...#{tid})")
+    for tid in stale:
+        print(f"FAIL spec links unknown {noun} {tid} (removed or renamed?)")
+    if missing or stale:
+        print(f"FAIL {suite}: {len(missing)} uncovered {noun}(s), {len(stale)} stale link(s)")
+        failed = True
+    else:
+        print(f"OK: all {len(universe)} {noun}s are spec-linked, no stale links (suite: {suite})")
+
+if failed:
     sys.exit(1)
-print(f"OK: all {len(test_files)} test files are spec-linked, no stale links")

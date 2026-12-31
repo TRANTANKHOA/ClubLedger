@@ -21,6 +21,7 @@ specs:
       - app/src/test/java/com/plutusoft/clubledger/domain/CostAllocationEngineTest.kt
       - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationEngineTest.kt
       - tests/batch-01-ux-walkthrough.yml#WALK-04
+      - tests/batch-01-ux-walkthrough.yml#WALK-07
   - id: SPEC-002
     title: Rounded allocations always conserve the budget total
     type: constraint
@@ -175,6 +176,7 @@ specs:
       - EXPLAIN_AND_RESOLVE marks the dispute RESOLVED_EXPLAINED and writes no ledger entry
     tests:
       - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
+      - tests/batch-01-ux-walkthrough.yml#WALK-05
   - id: SPEC-011
     title: Role hierarchy is a strict superset scoped to led teams
     type: behavior
@@ -194,6 +196,7 @@ specs:
       - Role strings match case-insensitively and a null user is never granted anything
     tests:
       - app/src/test/java/com/plutusoft/clubledger/data/model/PermissionEngineTest.kt
+      - tests/batch-03-rules-membership.yml#JOIN-3
   - id: SPEC-012
     title: Role badges list every leadership post
     type: behavior
@@ -248,6 +251,7 @@ specs:
       - Unknown entities fall back to a documented placeholder instead of crashing
     tests:
       - app/src/test/java/com/plutusoft/clubledger/data/repository/CsvGeneratorTest.kt
+      - tests/batch-05-integrity-hunt.yml#INT-6
   - id: SPEC-015
     title: Join deep links prefill the invite code safely
     type: behavior
@@ -316,6 +320,8 @@ specs:
       - Header content never sits under the status bar (clock/battery never overlap it)
     tests:
       - tests/batch-01-ux-walkthrough.yml#WALK-06
+      - tests/batch-01-ux-walkthrough.yml#WALK-01
+      - tests/batch-04-verification-hunt.yml#VER-5
   - id: SPEC-019
     title: Invalid payment submits explain themselves
     type: constraint
@@ -333,6 +339,7 @@ specs:
       - No payment record is created and nothing fails silently
     tests:
       - tests/batch-01-ux-walkthrough.yml#WALK-03
+      - tests/batch-04-verification-hunt.yml#VER-4
   - id: SPEC-020
     title: One canonical session-type vocabulary across all writers
     type: constraint
@@ -349,6 +356,7 @@ specs:
       - Attendance lists, filters, icons, and colors recognize every saved value
     tests:
       - tests/batch-01-ux-walkthrough.yml#WALK-08
+      - tests/batch-01-ux-walkthrough.yml#WALK-02
   - id: SPEC-021
     title: List scrolling stays responsive on long rosters
     type: quality
@@ -385,6 +393,7 @@ specs:
       - tests/batch-01-ux-walkthrough.yml#WALK-09
       - tests/batch-07-polish.yml#POL-2
       - tests/batch-07-polish.yml#POL-3
+      - tests/batch-08-partitioned-sync.yml#PSX-8
   - id: SPEC-023
     title: Cloud channel access is membership- and role-scoped
     type: constraint
@@ -415,6 +424,9 @@ specs:
       - tests/batch-03-rules-membership.yml#SECX-C
       - tests/batch-03-rules-membership.yml#REG-1
       - tests/batch-03-rules-membership.yml#REG-2
+      - tests/batch-02-rules-integrity.yml#SEC-A
+      - tests/batch-02-rules-integrity.yml#BASE-1
+      - tests/batch-03-rules-membership.yml#JOIN-4
   - id: SPEC-024
     title: Cloud records are never deletable by clients
     type: constraint
@@ -456,6 +468,7 @@ specs:
       - tests/batch-03-rules-membership.yml#JOIN-5
       - tests/batch-03-rules-membership.yml#APP-1
       - tests/batch-03-rules-membership.yml#APP-2
+      - tests/batch-05-integrity-hunt.yml#INT-7
   - id: SPEC-026
     title: Dialog submits are single-shot
     type: constraint
@@ -510,6 +523,7 @@ specs:
     tests:
       - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
       - tests/batch-05-integrity-hunt.yml#INT-2
+      - tests/batch-05-integrity-hunt.yml#INT-1
   - id: SPEC-029
     title: One invoice per budget enforced by the database schema
     type: constraint
@@ -531,6 +545,7 @@ specs:
       - app/src/test/java/com/plutusoft/clubledger/data/repository/LedgerCalculationTest.kt
       - app/src/test/java/com/plutusoft/clubledger/data/database/RoomMigrationTest.kt
       - tests/batch-05-integrity-hunt.yml#INT-3
+      - tests/batch-05-integrity-hunt.yml#INT-4
   - id: SPEC-030
     title: Ledger chronology is deterministic under same-millisecond writes
     type: constraint
@@ -605,6 +620,8 @@ specs:
       - No primary action on any screen is an unlabeled (NAF) clickable
     tests:
       - tests/batch-06-closure-pass.yml#CLS-2
+      - tests/batch-05-integrity-hunt.yml#INT-8
+      - tests/batch-06-closure-pass.yml#CLS-3
   - id: SPEC-034
     title: Join-dialog examples never name real invite codes
     type: constraint
@@ -646,6 +663,7 @@ specs:
     tests:
       - tests/batch-07-polish.yml#POL-1
       - tests/batch-07-polish.yml#POL-4
+      - tests/batch-04-verification-hunt.yml#VER-6
   - id: SPEC-036
     title: Cloud writes are partitioned by writer identity
     type: constraint
@@ -670,6 +688,8 @@ specs:
       - tests/probes/ps_probes.py
       - tests/batch-08-partitioned-sync.yml#PSX-1
       - tests/batch-08-partitioned-sync.yml#PSX-2
+      - tests/batch-02-rules-integrity.yml#SEC-B
+      - tests/batch-08-partitioned-sync.yml#PSX-3
   - id: SPEC-037
     title: Review decisions propagate and never regress
     type: constraint
@@ -692,6 +712,9 @@ specs:
       - tests/batch-08-partitioned-sync.yml#PSX-5
       - tests/batch-08-partitioned-sync.yml#PSX-6
       - tests/batch-08-partitioned-sync.yml#PSX-7
+      - tests/batch-04-verification-hunt.yml#VER-1
+      - tests/batch-05-integrity-hunt.yml#INT-9
+      - tests/batch-08-partitioned-sync.yml#PSX-4
   - id: SPEC-038
     title: Cloud sync auto-resumes after process restart
     type: behavior
