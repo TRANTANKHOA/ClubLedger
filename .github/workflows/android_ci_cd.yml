@@ -30,6 +30,16 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
+      - name: Cache Robolectric android-all jars
+        # Robolectric fetches these at test runtime into ~/.m2, outside the
+        # setup-java gradle cache; without this every run re-downloads them
+        # from Maven Central and pipeline health tracks their CDN (see the
+        # mirror property in app/build.gradle.kts testOptions).
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-jars-${{ hashFiles('gradle/libs.versions.toml') }}
+
       - name: Make scripts executable
         run: chmod +x gradlew scripts/*.sh || true
 

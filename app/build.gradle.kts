@@ -67,7 +67,17 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      // Robolectric fetches its android-all jars at test runtime straight
+      // from repo1.maven.org; GitHub runners intermittently can't reach it
+      // (IOException in MavenArtifactFetcher — 3 pipeline failures on
+      // 2026-12-31 with zero relevant code changes). Route those runtime
+      // fetches through the Google Maven Central mirror.
+      all { it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2") }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
