@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
@@ -281,13 +282,20 @@ fun StatKpiCard(
     value: String,
     subtitle: String,
     icon: ImageVector,
+    /** Card fill. An alpha-occupied tint is blended over the card surface —
+     *  call sites may pass Color.copy(alpha = f) pastels and the pane still
+     *  renders OPAQUE (glass panes let the paper grain show through). */
     containerColor: Color = SurfaceCard,
     iconColor: Color = PrimaryGreen,
     modifier: Modifier = Modifier
 ) {
+    // Force the tint's own alpha to 1 before lerping: lerp blends the
+    // alpha channel too, and an alpha<1 endpoint would leave the pane
+    // slightly translucent again.
+    val opaqueContainer = lerp(SurfaceCard, containerColor.copy(alpha = 1f), containerColor.alpha)
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        colors = CardDefaults.cardColors(containerColor = opaqueContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
     ) {

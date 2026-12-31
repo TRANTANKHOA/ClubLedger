@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -150,6 +151,13 @@ fun AdminMembersScreen(
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
+                    // M3 outlined fields default to a TRANSPARENT container —
+                    // on the paper-grain canvas that reads as a hole. Solid
+                    // card surface instead.
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = SurfaceCard,
+                        focusedContainerColor = SurfaceCard
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("member_search_input")
@@ -179,7 +187,10 @@ fun AdminMembersScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     teams.forEach { team ->
                         Surface(
-                            color = Color(team.colorHex).copy(alpha = 0.08f),
+                            // Blend the team tint INTO the card surface, not
+                            // over the canvas: an alpha-composited fill lets
+                            // the paper grain show through as a glass pane.
+                            color = lerp(SurfaceCard, Color(team.colorHex), 0.08f),
                             shape = RoundedCornerShape(12.dp),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Color(team.colorHex).copy(alpha = 0.25f)),
                             modifier = Modifier.fillMaxWidth()
