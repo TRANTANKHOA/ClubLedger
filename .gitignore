@@ -23,3 +23,6 @@ debug.keystore
 firebase-debug.log
 firestore-debug.log
 app/google-services.json
+
+# Deploy-time render of the spec tree (CI writes it before Pages upload)
+docs/spec.html
