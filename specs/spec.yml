@@ -8,7 +8,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: |
       A team budget exists for a billing period and members have differing
       counts of approved attendance (README Use Case 1: $600 over 8-2-0 sessions)
@@ -19,7 +19,7 @@ specs:
       - Session counts and percentages are reported per member alongside the amount
     tests:
       - app/src/test/java/com/plutusoft/clubledger/domain/CostAllocationEngineTest.kt
-      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationRepositoryTest.kt
       - tests/batch-01-ux-walkthrough.yml#WALK-04
       - tests/batch-01-ux-walkthrough.yml#WALK-07
   - id: SPEC-002
@@ -29,7 +29,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     parent: SPEC-001
     given: |
       A budget whose even split does not divide into whole cents
@@ -49,7 +49,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     parent: SPEC-001
     given: |
       A budget for a specific period month, with attendance records in mixed
@@ -59,7 +59,7 @@ specs:
       - Only APPROVED attendance rows within the budget's period month feed the allocation
       - Recalculation after a late approval rebalances shares without double billing any member
     tests:
-      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationRepositoryTest.kt
   - id: SPEC-004
     title: Allocation refuses unapprovable inputs with clear errors
     type: constraint
@@ -67,7 +67,7 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     parent: SPEC-001
     given: |
       A budget with no approved attendance yet, or a budget id that does not exist
@@ -76,7 +76,7 @@ specs:
       - The operation fails with a clear error instead of allocating anything
       - No ledger entries are written for the failed attempt
     tests:
-      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationRepositoryTest.kt
   - id: SPEC-005
     title: Invoice allocation posts a negative debit to each member ledger
     type: behavior
@@ -84,7 +84,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     parent: SPEC-001
     given: A budget with approvable attendance has been invoiced
     when: Allocation completes
@@ -92,7 +92,7 @@ specs:
       - Each member receives one INVOICE_DEBIT ledger entry with a negative amount
       - Each entry records the running balance after the debit
     tests:
-      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationEngineTest.kt
+      - app/src/test/java/com/plutusoft/clubledger/data/repository/CostAllocationRepositoryTest.kt
   - id: SPEC-006
     title: Approved payments credit the running balance
     type: behavior
@@ -100,7 +100,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: |
       A member has submitted a payment (e.g. $120.00 Zelle with memo #ZEL-8831),
       possibly on top of an existing negative balance
@@ -119,7 +119,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     parent: SPEC-006
     given: A member has submitted a payment awaiting review
     when: An admin rejects the payment with a reason
@@ -135,7 +135,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: A member with an existing balance
     when: |
       An admin applies manual adjustments (PENALTY, CREDIT, REFUND, CORRECTION)
@@ -152,7 +152,7 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: |
       An admin issues a titled payment request (e.g. "Away tournament registration", $35.00) to N members
     when: The request is submitted
@@ -168,7 +168,7 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: A member has raised a dispute against a ledger charge
     when: An admin resolves it as CREDIT_AND_RESOLVE or EXPLAIN_AND_RESOLVE
     then:
@@ -184,7 +184,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: |
       The documented hierarchy Global Club Admin > Team Admin > Captain/Coach > Member,
       with memberships held on some teams only
@@ -204,7 +204,7 @@ specs:
     attributes:
       status: verified
       priority: p3
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: A user with zero or more leadership roles across teams
     when: Their multi-role badge is formatted for display
     then:
@@ -220,7 +220,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
       origin_commit: 877ab25
     given: |
       A v1 database with legacy rows in team_budgets and invoices
@@ -241,7 +241,7 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: |
       Attendance, ledger, or payment records including names with commas and unknown user/team ids
     when: The treasurer exports a CSV
@@ -259,7 +259,7 @@ specs:
     attributes:
       status: verified
       priority: p2
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: |
       The app receives a clubledger://join URI (scheme/host matched case-insensitively)
     when: MainActivity parses the link at startup
@@ -276,7 +276,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: A client submitting payments or attendance check-ins
     when: Submissions arrive within and beyond the configured window cap
     then:
@@ -293,7 +293,7 @@ specs:
     attributes:
       status: verified
       priority: p1
-      verified_scope: JVM/Robolectric suite green in CI on 2cd77df
+      verified_scope: JVM/Robolectric suite green in CI (re-verified on every push)
     given: |
       Free-text input from members (invite codes, notes, memos, proof payloads)
     when: Input passes the defense helpers before being stored or synced
@@ -604,9 +604,10 @@ specs:
     type: constraint
     aspect: accessibility
     attributes:
-      status: verified
+      status: partial
       priority: p2
       bug_ref: CL-16
+      verification: "structural evidence verified (CLS-2 a11y dump + INT-8 — labeled node inside the clickable region); the audible announcement awaits the CLS-3 manual TalkBack listen (headless emulator cannot capture spoken output)"
     given: |
       Any screen whose primary create action is a Material3 two-slot
       ExtendedFloatingActionButton (declare cost, submit payment, log
@@ -738,3 +739,21 @@ specs:
       - A deliberate disable (or sign-out) opts out persistently: no auto-resume on later restarts, while the join code stays persisted for sharing and one-tap manual re-enable
     tests:
       - tests/batch-08-partitioned-sync.yml#PSX-9
+  - id: SPEC-039
+    title: Attendance date entry offers only today and the two prior days
+    type: constraint
+    aspect: attendance
+    attributes:
+      status: documented
+      priority: p3
+      note: "product limitation surfaced by WALK-02 (2026-11-30) — date chips are Today/Yesterday/2-days-ago with no free-form backdating; extending backdating supersedes this spec"
+    given: |
+      A member is recording an attendance session in the Log Attendance
+      dialog
+    when: |
+      They pick the session date
+    then:
+      - The selectable dates are today, yesterday, and two days ago — nothing further back is offered
+      - The submitted record stores the chosen chip date exactly (WALK-02 observed today-default storing correctly)
+    tests:
+      - tests/batch-01-ux-walkthrough.yml#WALK-02

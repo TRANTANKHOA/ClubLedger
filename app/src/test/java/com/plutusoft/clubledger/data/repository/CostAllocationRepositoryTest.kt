@@ -29,7 +29,7 @@ import java.util.Calendar
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class CostAllocationEngineTest {
+class CostAllocationRepositoryTest {
 
     private lateinit var db: ClubDatabase
     private lateinit var dao: ClubDao
