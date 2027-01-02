@@ -31,3 +31,5 @@ docs/spec.html
 docs/index.html
 # Archify diagram artifacts (shared viewer runtime = docs/diagrams/archify-runtime.js)
 docs/diagrams/
+# Python bytecode (probe scripts)
+__pycache__/
