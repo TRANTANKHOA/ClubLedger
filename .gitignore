@@ -33,3 +33,5 @@ docs/index.html
 docs/diagrams/
 # Python bytecode (probe scripts)
 __pycache__/
+# Rendered pages (docs-site runtime), cont.
+docs/sync-design.html
