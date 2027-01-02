@@ -37,6 +37,22 @@ jobs:
             --home index.html \
             --source https://github.com/TRANTANKHOA/ClubLedger/blob/main/specs/spec.yml
 
+      # Docs pages: docs-src/*.json is the only hand-edited source; rendered
+      # pages and docs/diagrams/ are deploy-only (gitignored). Diagram
+      # candidates validate + render through the vendored shared runtime
+      # (tools/archify, pin-guarded), viewer JS shared into ONE
+      # docs/diagrams/archify-runtime.js.
+      - name: Setup Node for archify
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Publish archify diagrams (shared runtime)
+        run: python3 scripts/render_pages.py --root . diagrams
+
+      - name: Render docs pages
+        run: python3 scripts/render_pages.py --root . render
+
       - name: Prepare Pages Artifact
         run: |
           mkdir -p _site

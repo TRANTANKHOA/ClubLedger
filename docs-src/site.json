@@ -1,0 +1,3 @@
+{
+  "template": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n__HEAD__</head>\n<body>\n__CONTENT__</body>\n</html>\n"
+}

@@ -26,3 +26,8 @@ app/google-services.json
 
 # Deploy-time render of the spec tree (CI writes it before Pages upload)
 docs/spec.html
+
+# Docs pages: rendered from docs-src/*.json at deploy time (docs-site runtime)
+docs/index.html
+# Archify diagram artifacts (shared viewer runtime = docs/diagrams/archify-runtime.js)
+docs/diagrams/
